@@ -98,6 +98,8 @@ Standards: {fetch dir}/standards.txt (the repo's own written standards for these
 CI failures: {the ci-failures.txt lines that name a spec in your files, so the test agent explains them; omit the line when there are none}
 Triage plan: {plan line}
 PR claims: {the claims list from Step 1; for each, open the code that delivers it and say DELIVERED or NOT DELIVERED with the line; fe-logic-reviewer and fe-test-analyzer always get it, the others when a claim touches their files}
+Naming: {fe-code-reviewer always: "NAMING IS MANDATORY AND YOURS: enumerate every boolean, flag, gate, signal and handle the changed lines add, remove or read, and file one Medium finding per misleading or convention-breaking name (passes.md Naming)"; fe-simplifier: "do not file naming findings; end with a `Naming candidates:` line"; the others omit this line}
+Gate removals: {only when the diff removes or loosens a condition around some UI: fe-logic-reviewer and fe-architecture-reviewer get "for every render branch that now reaches it, state what the row exposes to a screen reader (speaker, text, status), including failed, stopped, empty and not-yet-loaded rows"; others omit}
 Your passes: {passes}
 Skip: {Logic, only when the plan's Brief line says so (fe-logic-reviewer also runs); otherwise omit this line}
 Budget: {N} successful tool calls (failed calls do not count), max {M} findings.
