@@ -65,6 +65,10 @@ I18N:
 30. No inline user-facing strings: DgxTranslatePipe (@libs/shared/core/pipes/src/translate/translate.pipe.ts) or TranslateService with translateWithDefaults()
 31. Translation keys follow naming conventions; error messages/notifications translatable
 
+NAMING (Quality owner: you file it, never as a note, and no other agent files it; passes.md Code Quality, Naming):
+32. For every boolean, flag, gate, signal, handle or local that the changed lines add, remove or read, including names declared before the PR, compare what the name says with what it actually gates (open the declaration and its uses). One finding per name: what the name says, the exact conditions it gates (quote the expression with its line), and ONE concrete replacement name. Medium Rule; cite an added line that uses the name and give the declaration line in the text. An accurate name gets one line in your report and no finding.
+33. JS/TS conventions: a boolean reads as a question (`isX`/`hasX`/`canX`/`shouldX`), not verb-first (`useX`, `shows`) and not a bare noun or adjective (`waiting`, `maestroStyle`); `use…` is reserved for hooks and composables; no single-letter names except a tiny loop index or lambda parameter; variables are nouns and functions are verbs; a name says what it means, not which feature it belongs to. A public `input()`/`output()` is renamed only if the diff touches it; otherwise name its consumers.
+
 Cleanup of subscriptions/timers/listeners belongs to fe-logic-reviewer; do not report it.
 Be specific with file:line references.
 
