@@ -53,6 +53,9 @@ Critical/High first, then Medium/Low, grouped by category. Architecture & Qualit
 ### Suggestions (max 3)
 - `file:line` - [suggestion]
 
+### Follow-up, not for this PR (optional, max 1)
+[The design-smell note from the Simplifier pass. Omit when there is none. Never affects the result.]
+
 <details>
 <summary>Dropped/Downgraded Findings (N filtered)</summary>
 

@@ -147,6 +147,7 @@ Models
 Naming (non-blocking unless the name misleads)
 - functions are verbs; booleans read `isX`/`hasX`/`canX`; signal/observable/event naming consistent with neighbors; no `data`/`temp`/`flag`/`item2`; names must not lie about behavior
 - ALWAYS propose a concrete replacement name
+- **Names the diff relies on count, even when the declaration is unchanged.** When an added or changed line adds, removes or reads a boolean, flag or gate (`@if (… && !useMaestro)`, `[class]="x ? …"`), check what the name says against what it actually gates (several conditions folded into one name, a name that reads like a feature switch but also means "dependency loaded"). A name that hides what the diff depends on is a **mandatory-fix Medium Rule** (Quality, owner `fe-code-reviewer`; the owner must file it, never drop it, and no other agent files it): ONE finding per name, stating what the name says, what it actually gates (list the conditions), and ONE concrete replacement name. It is also the first place to look when the diff removes a gate and a sibling branch stops matching. A name that merely overlaps a neighbour but gates exactly what it says is not a finding. Do not report names on lines the diff neither touches nor relies on.
 
 ## 6. Test Quality
 - **tag:** `Test` | **scope:** changed `.spec.ts` ONLY
@@ -165,9 +166,11 @@ Naming (non-blocking unless the name misleads)
 - **tag:** `Logic` | **scope:** changed `.ts`, `.html`
 - logic bugs; unhandled edge cases (empty, null, loading, error); race conditions in async flows; wrong RxJS operator for the use case; stale signal/computed reads
 - subscription, timer, listener, third-party instance cleanup (single owner); regression risk to consumers of changed exports/inputs/outputs
+- **Gate removals:** when the diff removes or loosens a condition around some UI (`@if (… && !flag)`), list every branch that now reaches that UI and check each still has the data, labels, text and fallbacks it needs (empty text, a lazy dependency not loaded, a missing speaker label). Report each branch that does not.
 - report only what the changed lines introduce or break; no style or idiom findings
 
 ## 9. Simplifier
 - **tag:** `Simplify` | **scope:** added lines in changed `.ts`, `.html`
 - kind `suggestion` only, max 3; reports nothing when the diff adds almost no code
+- **Design smell (one note, never fails a category):** when the diff adds another boolean or branch to a template or component that already has several render paths or many responsibilities, report ONE note for the review's "Follow-up, not for this PR" section naming the simpler shape (one computed render mode, or splitting the row into components). It does not count toward the 3 suggestions.
 - early returns, redundant temporaries, repeated calls, branches collapsible to one expression, templates needing a `computed()`; never trivial style or formatting
