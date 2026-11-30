@@ -62,7 +62,7 @@ API contract check: when the diff adds/changes an HTTP call, GraphQL query, or `
 
 ### Step 1: Understand and review history (skip for tiny PRs; degrade gracefully)
 
-1. Read the PR body and the linked ticket if reachable. Write 5 lines: intent, acceptance criteria, risky areas. If the ticket is unreachable, say `Not verified: ticket`.
+1. Read the PR body and the linked ticket if reachable. Write 5 lines: intent, acceptance criteria, risky areas. If the ticket is unreachable, say `Not verified: ticket`. Also list the PR's **claims**: each concrete behaviour the body or ticket says is delivered ("restores Copy and thumbs-down", "Stopped shows when stop is pressed"), one line each. Every claim is checked against the code at the head (the control is bound, the branch renders, the spec fails without the change); a claim the code does not deliver is a finding under the "unmet PR promise" rule in `references/decision-rules.md`, even when it is only Medium.
 2. Prior reviews: `gh api repos/<OWNER>/<REPO>/pulls/<PR_NUMBER>/reviews`. Map prior issues to FIXED / STILL OPEN / PARTIALLY FIXED and summarize for the agents.
 
 ### Step 2: Run Agents
@@ -97,6 +97,7 @@ Scan: {fetch dir}/scan.txt (leads for your files; confirm each by opening the ci
 Standards: {fetch dir}/standards.txt (the repo's own written standards for these files: read the ones for your passes in the Checkout before judging, cite them; omit the line when standards.txt says NONE)
 CI failures: {the ci-failures.txt lines that name a spec in your files, so the test agent explains them; omit the line when there are none}
 Triage plan: {plan line}
+PR claims: {the claims list from Step 1; for each, open the code that delivers it and say DELIVERED or NOT DELIVERED with the line; fe-logic-reviewer and fe-test-analyzer always get it, the others when a claim touches their files}
 Your passes: {passes}
 Skip: {Logic, only when the plan's Brief line says so (fe-logic-reviewer also runs); otherwise omit this line}
 Budget: {N} successful tool calls (failed calls do not count), max {M} findings.
