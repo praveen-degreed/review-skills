@@ -3,7 +3,9 @@
 # Prints PASS/FAIL per case, exits 1 on any failure. No network, no gh.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-verify="$here/../scripts/verify-citations.sh"
+# A skill's own script wins over the shared one (same rule as install.sh); in a clone the shared ones live in common/scripts.
+script() { if [ -f "$here/../scripts/$1" ]; then echo "$here/../scripts/$1"; else echo "$here/../../common/scripts/$1"; fi; }
+verify=$(script verify-citations.sh)
 lint="$here/../scripts/lint-review.sh"
 fx="$here/fixtures/fetch"
 rv="$here/fixtures/reviews"
@@ -78,6 +80,20 @@ check "scan: util imports a component (wrong direction)" 0 "placement.utils.ts:1
 check "scan: mostly existing long method is not a lead"   1 "" grep -E "^(HELPER|PLACE)\? .*legacy.service" "$scan_tmp/out.txt"
 check "scan: helper lead says how much is added"          0 "veryLongMethod() is 61 lines (61 added)" cat "$scan_tmp/out.txt"
 check "scan: lines are verifiable citations"     0 "OK $S:26" "$verify" "$scan_tmp/fetch" "$S:26=innerHTML"
+N=apps/lxp/feature/naming.component.ts
+check "scan: boolean that is not a question"     0 "NAME? $N:4 \`expanded\` boolean" cat "$scan_tmp/out.txt"
+check "scan: boolean typed field"                0 "NAME? $N:8 \`loading\` boolean" cat "$scan_tmp/out.txt"
+check "scan: type word in a name"                0 "NAME? $N:7 \`answersSignal\` type word" cat "$scan_tmp/out.txt"
+check "scan: handler named for the trigger"      0 "NAME? $N:11 \`onClick\`" cat "$scan_tmp/out.txt"
+check "scan: generic local name"                 0 "NAME? $N:12 \`data\` generic word" cat "$scan_tmp/out.txt"
+check "scan: single letter outside a loop"       0 "NAME? $N:13 \`r\` single letter" cat "$scan_tmp/out.txt"
+check "scan: generic test host"                  0 "naming.component.spec.ts:1 \`TestHostComponent\`" cat "$scan_tmp/out.txt"
+check "scan: generic fixture name"               0 "naming.component.spec.ts:3 \`mockData\`" cat "$scan_tmp/out.txt"
+check "scan: good names are not leads"           1 "" grep -E "NAME\\? .*\`(isOpen|disabled|items\\$|saveAnswers|onMessageSaved|i|svg|QuizHostWithTwoQuestions|quizWithTwoQuestions)\`" "$scan_tmp/out.txt"
+check "scan: svg attribute in a template is not a name" 1 "" grep -E "NAME\\? .*\`d\`" "$scan_tmp/out.txt"
+check "scan: narration about slices"             0 "COMMENT? $N:20 work narration (slices" cat "$scan_tmp/out.txt"
+check "scan: narration about ported code"        0 "COMMENT? $N:21 work narration (where the code came from" cat "$scan_tmp/out.txt"
+check "scan: 'exported' and a domain step are not narration" 1 "" grep -E "COMMENT\\? $N:(22|23) work narration" "$scan_tmp/out.txt"
 check "scan: no checkout still runs"             0 "no checkout: not scanned" "$scan" "$scan_tmp/fetch"
 check "scan: bad fetch dir"                      1 "usage" "$scan" "$here/nope"
 rm -rf "$scan_tmp"
@@ -118,7 +134,7 @@ check "split: PR adding under 30 lines skips the simplifier" 0 "Simplify: 0 file
 rm -rf "$sp_tmp"
 
 # ci-failures.sh and the CI lint rules (fixture: a real failed Jest step from a GitHub Actions log)
-ci="$here/../scripts/ci-failures.sh"
+ci=$(script ci-failures.sh)
 ci_tmp=$(mktemp -d "${TMPDIR:-/tmp/}ci-eval.XXXXXX")
 cp -R "$here/fixtures/ci/fetch" "$ci_tmp/f"
 "$ci" "$ci_tmp/f" --log "$here/fixtures/ci/jest-fail.log" --check "Build and Verify - Angular X" >"$ci_tmp/out.txt" 2>&1

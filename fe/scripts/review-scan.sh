@@ -12,6 +12,9 @@
 #   HELPER     methods over 50 lines or nested deeper than 3 levels where the PR adds a real share (10+ lines or a quarter), files over 300 lines
 #   PLACEMENT  exported types or sizeable pure functions inside component/service files; util/model/constants files that import from a component/service file
 #   SECURITY   greps for XSS, secrets, insecure URLs, unsafe window/storage use in added lines
+#   NAME       declared names that break passes.md Naming (generic words, single letters, booleans that are not a question,
+#              type words in names, handlers named for the trigger, generic test fixtures)
+#   COMMENT    comments that narrate the work (any count), and files adding 3+ comment lines
 # Without <checkout-dir> the REUSE symbol search and NEARBY are skipped (stated in the output).
 set -u
 die() { echo "review-scan: $*" >&2; exit 1; }
@@ -256,7 +259,7 @@ grep -q '^CLASSBIND?' "$out" || emit "(none)"
 
 # ---------------------------------------------------------------- COMMENT
 # Added comment lines in non-spec code: most restate the code. Counts and long runs, so the review is not a guess.
-section "COMMENT (added comment lines; keep only a one-line non-obvious why, delete the rest: mandatory fix when 3 or more)"
+section "COMMENT (work narration: mandatory fix at any count; other added comments: keep only a one-line non-obvious why, mandatory fix when 3 or more)"
 awk -F'\t' '
   $1 ~ /\.(ts|html|scss)$/ && $1 !~ /\.(spec|test|d)\.ts$/ && $3 ~ /^[ \t]*(\/\/|\/\*\*|\*([ \t]|$)|<!--)/ && $3 !~ /(eslint|TODO|FIXME|@ts-|prettier-ignore)/ {
     n[$1]++; if (!($1 in firstf)) firstf[$1] = $2
@@ -269,6 +272,18 @@ awk -F'\t' '
     for (f in n) if (n[f] >= 3) printf "COMMENT? %s:%d %d added comment lines%s (rule: Medium; delete the ones that restate the code, trim the rest to one line)\n", f, firstf[f], n[f], (long[f] ? sprintf(", %d over 120 chars", long[f]) : "")
     for (i = 1; i <= nr; i++) printf "COMMENT? %s:%d run of 3+ consecutive comment lines (rule: multi-line comment; reduce to one line or delete)\n", rf[i], rl[i]
   }' "$added" | sort | cap 40 >>"$out"
+# comments about how the change was made (slices, the brief/plan/ticket, where code came from, other files' line numbers)
+awk -F'\t' '
+  $1 ~ /\.(ts|html|scss)$/ && $1 !~ /\.(spec|test|d)\.ts$/ && $3 ~ /^[ \t]*(\/\/|\/\*|\*([ \t]|$)|<!--)/ {
+    t = tolower($3); why = ""
+    if (t ~ /(^|[^a-z])(slice|phase) ?[0-9]+([^0-9]|$)/ || t ~ /(^|[^a-z])slices([^a-z]|$)/) why = "slices/phases of the work"
+    else if (t ~ /(^|[^a-z])(the|this|per the|per) (brief|plan|spec|ticket|story)([^a-z]|$)/ || t ~ /(^|[^a-z])ac ?[0-9]+([^0-9]|$)/ || t ~ /acceptance criteri/) why = "the brief, plan, ticket or acceptance criteria"
+    else if (t ~ /(^|[^a-z])ported( over)?( verbatim)?([^a-z]|$)/ || t ~ /(^|[^a-z])(moved|copied|lifted) (here |over )?from([^a-z]|$)/ || t ~ /legacy seam/ || t ~ /used to (live|be) (in|at)/) why = "where the code came from"
+    else if ($3 ~ /[A-Za-z0-9_.-]+\.(ts|html|scss|cs|py):[0-9]+/) why = "line numbers in other files"
+    else if (t ~ /(^|[^a-z])(pd|aidatasci|lxp)-[0-9]+/) why = "a ticket number"
+    else if (t ~ /(as requested|note to (the )?reviewer|for the reviewer)/) why = "a note to the reviewer"
+    if (why != "") { s = $3; sub(/^[ \t]+/, "", s); printf "COMMENT? %s:%d work narration (%s; rule: Medium at any count, delete it): %s\n", $1, $2, why, substr(s, 1, 80) }
+  }' "$added" | cap 25 >>"$out"
 grep -q '^COMMENT?' "$out" || emit "(none)"
 
 # ---------------------------------------------------------------- DGAT
@@ -305,6 +320,41 @@ cut -f1 "$web_added" | sort -u | while IFS= read -r p; do
   awk -F'\t' -v f="$p" '$1 == f && ($3 ~ /keydown\.enter|keyup\.enter|key *=== *.Enter./) { print "IME? " $1 ":" $2 " Enter handler, no event.isComposing check in this file: " substr($3, 1, 80) }' "$web_added" | head -2
 done >>"$out"
 grep -q '^IME?' "$out" || emit "(none)"
+
+# ---------------------------------------------------------------- NAME
+# Declared names that break passes.md Naming. Single-line declarations only; the reviewer still reads the rest.
+section "NAME (names that break passes.md Naming: mandatory fix, one finding per file with old -> new)"
+awk -F'\t' '
+  function out(name, why) { if (seen[$1 SUBSEP name]++) return; if (++per[$1] > 8) { more[$1]++; return }
+    printf "NAME? %s:%d `%s` %s\n", $1, $2, name, why }
+  function declared(t,   m) {   # the name a declaration line declares, or ""
+    if (match(t, /(^|[^A-Za-z0-9_$.])(const|let|var)[ \t]+[A-Za-z_$][A-Za-z0-9_$]*/)) { m = substr(t, RSTART, RLENGTH); sub(/.*(const|let|var)[ \t]+/, "", m); return m }
+    if (match(t, /^[ \t]*((public|protected|private|readonly|static|override)[ \t]+)*[A-Za-z_$][A-Za-z0-9_$]*[ \t]*[?!]?[ \t]*(:[^=;(]+)?[ \t]=[ \t][^=>]/)) { m = t; sub(/^[ \t]*((public|protected|private|readonly|static|override)[ \t]+)*/, "", m); sub(/[^A-Za-z0-9_$].*/, "", m); return m }
+    return ""
+  }
+  $1 !~ /\.ts$/ || $1 ~ /\.d\.ts$/ { next }
+  { t = $3; if (t ~ /^[ \t]*(\/\/|\/\*|\*)/) next
+    spec = ($1 ~ /\.(spec|test)\.ts$/)
+    n = declared(t)
+    if (spec) {
+      if (match(t, /class[ \t]+(Test[A-Za-z]*Comp[A-Za-z]*|Test(Host)?Component|Host[0-9]*|Comp[0-9]*|Dummy[A-Za-z0-9]*|Mock[0-9]*)([^A-Za-z0-9_]|$)/)) { c = substr(t, RSTART, RLENGTH); sub(/class[ \t]+/, "", c); sub(/[^A-Za-z0-9_]$/, "", c); out(c, "test host named for nothing (rule 6: name it for the scenario)") }
+      if (n ~ /^(data|mockData|testData|obj|item|result|res|value|temp|tmp)$/) out(n, "generic fixture name (rule 6: name it for what it holds)")
+      next
+    }
+    if (n ~ /^(data|res|resp|response|result|value|val|obj|item|info|temp|tmp|flag|list|arr|stuff)$/) out(n, "generic word (rule 1: name what the value means)")
+    else if (n ~ /^[A-Za-z]$/ && t !~ /for[ \t]*\(/) out(n, "single letter outside a loop (rule 2)")
+    if (n != "" && n !~ /^(is|has|can|should|was|were|did|will|are|does|needs)[A-Z0-9_]/ && \
+        (t ~ /=[ \t]*signal(<boolean>)?\((true|false)\)/ || t ~ /:[ \t]*boolean[ \t]*(=|;)/ || t ~ /=[ \t]*(model|input)(<boolean>)?\((true|false)\)/ || t ~ /=[ \t]*(true|false)[ \t]*;[ \t]*$/)) {
+      if (!(t ~ /(input|model)/ && n ~ /^(disabled|required|checked|readonly|hidden|open|selected|multiple|autofocus|expanded)$/)) out(n, "boolean that is not a yes/no question (rule 3: is/has/can/should…)")
+    }
+    if (n ~ /[a-z0-9](Signal|Subject|BehaviorSubject|Observable|Array|Str|Obj)$/) out(n, "type word in the name (rule 4)")
+    if (match(t, /^[ \t]*((public|protected|private|static|async|override)[ \t]+)*(handleClick|handleChange|handleInput|handleSubmit|handleEvent|handle|onClick|onChange|onInput|onSubmit|onButtonClick|onEvent|process|doWork|execute|run|update)[ \t]*\([^)]*\)[ \t]*(:[^{]+)?\{[ \t]*$/)) {
+      m = substr(t, RSTART, RLENGTH); sub(/^[ \t]*((public|protected|private|static|async|override)[ \t]+)*/, "", m); sub(/[ \t]*\(.*/, "", m)
+      out(m, "names the trigger or a generic verb, not what it does (rule 5)")
+    }
+  }
+  END { for (f in more) printf "NAME? %s: %d more names in this file\n", f, more[f] }' "$added" | cap 40 >>"$out"
+grep -q '^NAME?' "$out" || emit "(none)"
 
 # ---------------------------------------------------------------- CAST
 section "CAST (type holes: as never, as unknown as, as any; type the value or the fixture instead)"

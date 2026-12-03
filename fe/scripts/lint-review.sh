@@ -23,6 +23,8 @@
 #       (skipped without gh, without pr-ref.txt/meta.json, or with LINT_NO_HEAD_CHECK=1)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
+# installed: next to this script; in a clone of review-skills: common/scripts
+verify="$here/verify-citations.sh"; [ -f "$verify" ] || verify="$here/../../common/scripts/verify-citations.sh"
 die() { echo "lint-review: $*" >&2; exit 2; }
 
 file="" fetch=""
@@ -99,9 +101,13 @@ ns=$(printf '%s\n' "$suggest" | grep -c '^- ' || true)
 if [ -n "$fetch" ]; then
   cites=$(printf '%s\n' "$things" | awk '/^- / { i = index($0, " - **"); h = (i ? substr($0, 1, i) : $0); while (match(h, /`[^`]+`/)) { c = substr(h, RSTART + 1, RLENGTH - 2); if (c ~ /:[0-9]+(-[0-9]+)?$/) print c; h = substr(h, RSTART + RLENGTH) } }')
   if [ -n "$cites" ]; then
-    out=$(printf '%s\n' "$cites" | "$here/verify-citations.sh" --added "$fetch" 2>&1); rc=$?
+    # --added (the R11 check: is the cited line one this PR added?) needs pr.diff; without it, check the lines only
+    if [ -f "$fetch/pr.diff" ]; then added=--added; else added=; warn R11 "no pr.diff in the fetch dir: did not check that cited lines were added by this PR"; fi
+    out=$(printf '%s\n' "$cites" | "$verify" $added "$fetch" 2>&1); rc=$?
     if [ "$rc" -ne 0 ]; then
-      printf '%s\n' "$out" | grep -E '^(BAD|MISMATCH|UNVERIFIABLE)' | while IFS= read -r l; do echo "FAIL R8: $l"; done
+      bad=$(printf '%s\n' "$out" | grep -E '^(BAD|MISMATCH|UNVERIFIABLE)')
+      if [ -n "$bad" ]; then printf '%s\n' "$bad" | while IFS= read -r l; do echo "FAIL R8: $l"; done
+      else echo "FAIL R8: verify-citations.sh failed: $(printf '%s' "$out" | head -1 | cut -c1-140)"; fi
       fails=$((fails + 1))
     fi
     printf '%s\n' "$out" | grep -E '^CONTEXT' | head -8 | while IFS= read -r l; do echo "WARN R11: $l"; done

@@ -142,3 +142,45 @@ diff --git a/apps/lxp/feature/legacy.service.ts b/apps/lxp/feature/legacy.servic
    const v6 = a + b;
    const v7 = a + b;
    const v8 = a + b;
+diff --git a/apps/lxp/feature/naming.component.ts b/apps/lxp/feature/naming.component.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming.component.ts
+@@ -0,0 +1,28 @@
++import { Component, input, signal } from '@angular/core';
++
++export class NamingComponent {
++  protected readonly expanded = signal(false);
++  protected readonly isOpen = signal(false);
++  readonly disabled = input(false);
++  readonly answersSignal = signal<string[]>([]);
++  private loading: boolean = false;
++  private readonly items$ = of([]);
++
++  onClick(): void {
++    const data = this.answersSignal();
++    const r = data.length;
++    for (let i = 0; i < r; i++) {}
++  }
++
++  saveAnswers(): void {}
++  onMessageSaved(): void {}
++
++  // Slice 1 renders the header; filters land in slices 2 and 3.
++  // Ported verbatim from question-editor.component.ts:117
++  // A tab omitted here is not exported at all.
++  // Program step 15 takes the learner to the review screen.
++  readonly svg = `
++    <path
++      d="M14 2H6a2"
++    />`;
++}
+diff --git a/apps/lxp/feature/naming.component.spec.ts b/apps/lxp/feature/naming.component.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming.component.spec.ts
+@@ -0,0 +1,4 @@
++class TestHostComponent {}
++class QuizHostWithTwoQuestions {}
++const mockData = { id: 1 };
++const quizWithTwoQuestions = { id: 2 };

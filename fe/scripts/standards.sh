@@ -42,12 +42,12 @@ has '\.(html)$|inline|\.component\.ts$' && {
 }
 has '\.ts$' && {
   add angular.md "Angular, Logic, Quality" "component/service patterns, signals, afterRenderEffect for focus, @let for repeated template expressions, subscription cleanup, method calls in templates"
-  add quality.md "Quality" "size limits, hygiene, comments (one line; delete restating comments), data-dgat on EVERY interactive element in new or changed templates, error handling"
+  add quality.md "Quality" "size limits, hygiene, naming (§ Naming: values, booleans, handlers, fixtures), comments (one line; delete restating comments), data-dgat on EVERY interactive element in new or changed templates, error handling"
   add performance.md "Logic, Security, Angular" "lazy loading, bundle, timers, repeated API calls, @for track, computed"
   add security.md "Security" "innerHTML, tokens, storage, redirects, user input, console.* and debugger before merge"
   add nx.md "Quality, Angular" "imports, library boundaries, barrels, secondary entry points, path aliases, file naming"
 }
-has '\.(html|ts)$' && add quality.md "Quality" "data-dgat contract on interactive elements; comment standard"
+has '\.(html|ts)$' && add quality.md "Quality" "data-dgat contract on interactive elements; naming and comment standards"
 has '\.spec\.ts$' && add testing.md "Test" "spec conventions: Spectator, mocks, timers, what to assert, no type-assertion casts"
 has 'tsconfig|project\.json|\.eslintrc|eslint\.config|nx\.json' && add nx.md "Quality, Angular" "path aliases, project config, module boundaries"
 

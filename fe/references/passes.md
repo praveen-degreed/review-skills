@@ -14,8 +14,8 @@ One label per finding, first tag, e.g. `[High][Angular]`. Rate by user/maintaine
 |---|---|---|
 | Critical | Must fix before merge | hardcoded secret, `bypassSecurityTrust*`, open redirect, unsanitized `innerHTML`, keyboard/AT-blocking barrier, data loss, broken build |
 | High | Should fix before merge | control awkward by keyboard, a WCAG 2.2 AA contrast failure (text under 4.5:1, a UI boundary or control under 3:1) or a control with no accessible name, `subscribe()` with no cleanup, `any` on public API, business logic in component |
-| Medium | Fix soon | method call in template, function over size limit, reinvented shared util, magic timeout/limit/path (see Review method), repeated uncached API call, stacked `[class.x]` bindings that repeat one condition, comments that restate the code (both are mandatory fixes, see Styling and Quality) |
-| Low | Nit | missing `tw-` prefix, explicit `standalone: true`/`OnPush`, commented-out code, leftover `eslint-disable`, naming |
+| Medium | Fix soon | method call in template, function over size limit, reinvented shared util, magic timeout/limit/path (see Review method), repeated uncached API call, stacked `[class.x]` bindings that repeat one condition, comments that restate the code or narrate the work, names that break the Naming rules (all three are mandatory fixes, see Styling and Quality) |
+| Low | Nit | missing `tw-` prefix, explicit `standalone: true`/`OnPush`, commented-out code, leftover `eslint-disable` |
 
 ## Kind
 
@@ -136,25 +136,57 @@ Architecture and structure
 - classes over 300 lines or multiple responsibilities; functions over 50 lines; nesting deeper than 3 levels
 - missing error handling on async operations; magic numbers; dead code, unused imports, commented-out code; leftover `eslint-disable`; TODO without ticket; unnecessary `ComponentV2`-style version suffixes
 
-Comments (human-style) - **mandatory fix, Medium, Rule, never a Suggestion, when a file adds 3 or more comment lines that fail the test below** (readability: every comment is code that must stay true)
-- flag comments that restate the code, narrate steps, run multi-line, are docblocks on obvious members (an input, a getter, a private predicate, a class named by its own name), run over about 120 characters, or carry ticket numbers or acceptance-criteria tags
-- allowed: ONE line explaining a non-obvious trap or "why" (an ordering constraint, a browser quirk, a backend contract). If deleting the comment loses nothing a reader could not get from the name and the code, delete it
-- Use the scan's `COMMENT?` leads (per-file counts and runs of 3+ consecutive comment lines) as the starting list, open each, and report ONE finding per file listing the worst spots (up to 5 cites, then "N more") with the count. Only comments on lines this diff adds; a comment on an unchanged line is out of scope unless this diff makes it wrong. Do not accept "the comments explain a complex change" as a reason: complexity belongs in names and small functions.
+Comments - **mandatory fix, Medium, Rule, never a Suggestion** (authority: the repo's `kb/repo-instructions/standards/quality.md` Comments section: write a comment only when its absence would cause a mistake; when standards.txt lists it, cite it, and it wins over this text)
+- **Work narration, at ANY count (even one comment):** a comment that talks about how the change was made instead of what the code needs: slices, phases or steps of the work ("Slice 1 renders the header… slices 2 and 3"), the brief, plan, spec, ticket or acceptance criteria ("beyond the brief's literal listing", "per the plan", "AC3"), where code came from or used to be ("ported verbatim", "moved from", "previously", "legacy seam"), line numbers in other files (`question-editor.component.ts:117`), or notes to a reviewer ("NOTE: …", "as requested"). Delete it; if a real "why" is inside, keep that one line. The scan lists these as `COMMENT? … work narration`.
+- **Restating comments, when a file adds 3 or more comment lines that fail this test:** comments that restate the code, narrate steps, run multi-line, are docblocks on obvious members (an input, a getter, a private predicate, a class named by its own name), run over about 120 characters, or carry ticket numbers or acceptance-criteria tags
+- allowed: ONE line explaining a non-obvious trap or "why" (an ordering constraint, a browser quirk, a backend contract). If deleting the comment loses nothing a reader could not get from the name and the code, delete it. A good "why" that runs to 3 lines is trimmed to one, not kept.
+
+  ```ts
+  // AVOID: restates the code
+  // Set the default tabindex.
+  if (!attrs.tabindex) el.setAttribute('tabindex', '-1');
+  // PREFER: the one thing the code cannot say
+  // Not a tab stop unless the user asks: ngAria would otherwise add a tabindex to every ng-model.
+  if (!attrs.tabindex) el.setAttribute('tabindex', '-1');
+  ```
+- Use the scan's `COMMENT?` leads (narration lines, per-file counts and runs of 3+ consecutive comment lines) as the starting list, open each, and report ONE finding per file listing the worst spots (up to 5 cites, then "N more") with the count. Only comments on lines this diff adds; a comment on an unchanged line is out of scope unless this diff makes it wrong. Do not accept "the comments explain a complex change" as a reason: complexity belongs in names and small functions.
 
 Models
 - API/domain shapes are a typed interface in a `.model.ts`; no all-optional shapes (split or make required); no duplicate of an existing model (search first)
 
-Naming (non-blocking unless the name misleads)
-- functions are verbs; booleans read `isX`/`hasX`/`canX`; signal/observable/event naming consistent with neighbors; no `data`/`temp`/`flag`/`item2`; names must not lie about behavior
-- ALWAYS propose a concrete replacement name
-- **Names the diff relies on count, even when the declaration is unchanged.** When an added or changed line adds, removes or reads a boolean, flag or gate (`@if (… && !useMaestro)`, `[class]="x ? …"`), check what the name says against what it actually gates (several conditions folded into one name, a name that reads like a feature switch but also means "dependency loaded"). A name that hides what the diff depends on is a **mandatory-fix Medium Rule** (Quality, owner `fe-code-reviewer`; the owner must file it, never drop it, and no other agent files it): ONE finding per name, stating what the name says, what it actually gates (list the conditions), and ONE concrete replacement name. It is also the first place to look when the diff removes a gate and a sibling branch stops matching. A name that merely overlaps a neighbour but gates exactly what it says is not a finding. Do not report names on lines the diff neither touches nor relies on. Cite an ADDED line that uses the name (the lint warns on unchanged context lines) and give the declaration line in the text.
-- **JS/TS naming conventions (a name that breaks one of these, on a name the diff relies on, is the same mandatory Medium Rule):**
-  - a boolean reads as a question: `isX`, `hasX`, `canX`, `shouldX`; not verb-first (`useMaestro`, `shows`), not a bare noun or adjective (`maestroStyle`, `waiting`, `spoken`);
-  - `use…` is reserved for hooks and composables, never a boolean;
-  - no single-letter names except a tiny loop index or lambda parameter (`m` for a lazily loaded lib handle fails);
-  - variables are nouns, functions and methods are verbs; a name says what the value means, not which feature it belongs to;
-  - consistent with the neighbouring names in the same file.
-  A public `input()`/`output()` is renamed only if the diff touches it; otherwise name the consumers in the finding. An accurate name is not a finding.
+Naming - **mandatory fix, Medium, Rule, never a Suggestion** (sources: Google TypeScript style guide "names must be descriptive"; the angular.dev style guide on event handlers and on following the file's own conventions. When standards.txt lists `quality.md` and it has a `### Naming` section, that section is the authority: cite it, and where it differs from this text it wins)
+
+**Scope:** every name the diff declares (variable, constant, parameter, class field, signal, `input()`/`output()`/`model()`, method, function, class, test host or fixture), plus every existing name an added line reads as a gate (see "Names the diff relies on" below). Names on lines the diff neither adds nor relies on are out of scope.
+
+The rules, each with the replacement the finding must give:
+
+1. **Says what the value means.** Not a generic word: `data`, `res`, `resp`, `response`, `result`, `value`, `val`, `obj`, `item`, `info`, `temp`/`tmp`, `flag`, `list`, `arr`, `stuff`. Exception: inside a generic helper whose value has no domain meaning (`deepCopy(value)`).
+   ```ts
+   const data = result.data as { title: string };                  // AVOID
+   const programSummary = programResponse.data as { title: string };  // PREFER
+   ```
+2. **No single letters, no private abbreviations.** A single letter is fine only for a loop index, a template `let i = $index`, or a callback parameter used within about 10 lines (`rows.map(r => r.id)`). No dropped letters or team-only short forms (`cstmrId`, `btnCfg`, `qIdx`); common ones are fine (`id`, `url`, `api`, `http`, `dto`, `html`, `json`, `i18n`, `min`, `max`).
+   ```ts
+   const r = this.result();             // AVOID (used 20 lines later)
+   const quizResult = this.result();    // PREFER
+   ```
+3. **A boolean reads as a yes/no question:** `is`/`has`/`can`/`should`/`was`/`did`/`will` + what is true. Not a bare adjective or noun (`expanded`, `overflowing`, `loading`, `waiting`, `maestroStyle`), not verb-first (`useMaestro`, `shows`); `use…` is reserved for hooks and composables. Exception: a public `input()` named like a native HTML attribute (`disabled`, `required`, `checked`, `readonly`) keeps that name.
+   ```ts
+   protected readonly expanded = signal(false);     // AVOID
+   protected readonly isExpanded = signal(false);   // PREFER
+   ```
+4. **No type in the name.** No `Signal`, `Subject`, `Observable`, `Array`, `Str`, `Obj` suffixes or prefixes (a domain word like `skillMap` for a lookup is fine) (`allRequiredAnsweredSignal` → `areAllRequiredAnswered`). Exception: the repo's `$` suffix on observables, when the file's neighbours use it.
+5. **Functions and methods are verbs for what they do.** A template event handler is named for the action, not the trigger: `saveUserData()`, not `handleClick()`/`onClick()`/`onButtonClick()`. An `onX` named after a domain event (`onMessageSaved`, `onCancel`) is accepted, and so is a `handleKeydown` that only dispatches to well-named actions (angular.dev). Generic verbs alone (`process()`, `handle()`, `doWork()`, `run()`, `update()`) fail.
+6. **Test hosts, fixtures and builders are named for the scenario** (`HostWithDisabledInput`, `createQuizWithTwoQuestions()`), not `TestComp`, `Host2` or `mockData`.
+7. **Consistent with the file:** casing, prefixes and suffixes follow the neighbouring names. When the file itself breaks rule 3 or 4, new names still follow the rule; existing names are not renamed unless the diff touches them.
+
+**Names the diff relies on count, even when the declaration is unchanged.** When an added or changed line adds, removes or reads a boolean, flag or gate (`@if (… && !useMaestro)`, `[class]="x ? …"`), check what the name says against what it actually gates (several conditions folded into one name, a name that reads like a feature switch but also means "dependency loaded"). A name that hides what the diff depends on is a finding: state what the name says, what it actually gates (list the conditions), and ONE concrete replacement name. It is also the first place to look when the diff removes a gate and a sibling branch stops matching. A name that merely overlaps a neighbour but gates exactly what it says is not a finding.
+
+**How to report** (owner: Quality, `fe-code-reviewer` or `fe-combined-reviewer`; the owner files it, never as a note or suggestion, and no other agent files it):
+- Start from the scan's `NAME?` leads, open each name's declaration and uses, and drop the ones an exception covers. Then check the other names the diff declares: the scan only sees declarations on one line.
+- ONE finding per file listing every name that fails (up to 8 as `` `old` → `new` `` with the cited line, then "N more"); a misleading gate name gets its own finding.
+- ALWAYS give one concrete replacement name, matching the neighbours' style. Cite an ADDED line (the declaration if the diff adds it, else an added line that uses the name, and give the declaration line in the text).
+- A public `input()`/`output()` is renamed only if the diff adds it; otherwise name its consumers in the finding. An accurate name is not a finding.
 
 ## 6. Test Quality
 - **tag:** `Test` | **scope:** changed `.spec.ts` ONLY

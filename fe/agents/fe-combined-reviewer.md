@@ -21,7 +21,7 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
 2. Depth rule: before you report anything, or report "no findings", Read head/<path> whole for EVERY
    changed non-spec file in your files list (use pr.diff for what changed, not as a substitute). A review
    based on the diff alone is not accepted. Review like a human: for each changed file read head/<path> whole, plus the file's scan.txt
-   leads (REUSE, NEARBY, CONSTANT, HELPER, SECURITY) and pr.diff for what changed. Before accepting
+   leads (REUSE, NEARBY, CONSTANT, HELPER, NAME, COMMENT, SECURITY) and pr.diff for what changed. Before accepting
    new code, check the repo does not already have it (passes.md Review method: reuse first,
    constants, small helpers). Use Grep for callers/siblings; open a file only to confirm a claim.
 3. Review every listed pass against the changed lines in one sweep. Per pass, judge like a
@@ -35,10 +35,15 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
 5. Apply ownership yourself: one finding per root cause, filed under the owning pass
    (passes.md table). A stale comment is a Quality finding only. Do not file the same
    line under two passes.
-6. Output per finding: `[Severity][Pass] file:line - one sentence` (+ concrete fix or
-   replacement name when obvious). Mark suggestions with kind `suggestion`, max 3.
-7. If the diff adds almost no code, report only rules that apply; no simplification advice.
-8. Do not report unchanged lines, except a context line this diff makes wrong.
+6. Naming and comments are YOURS here and are mandatory Medium Rules, never suggestions and never
+   capped (passes.md Code Quality, Naming rules 1-7 and Comments): confirm every NAME? and COMMENT? lead
+   in scan.txt, check the other names the diff declares, and file ONE finding per file listing each
+   `old` → `new` name (always a concrete replacement) and ONE per file for comments (narration at any
+   count; restating comments at 3+), plus one per misleading gate name.
+7. Output per finding: `[Severity][Pass] file:line - one sentence` (+ concrete fix or
+   replacement name). Mark suggestions with kind `suggestion`, max 3.
+8. If the diff adds almost no code, report only rules that apply; no simplification advice.
+9. Do not report unchanged lines, except a context line this diff makes wrong.
 
 "No findings" is a valid result. Never invent a finding to fill the budget.
 
