@@ -1,0 +1,2 @@
+Opened: head/app/small.component.ts (whole), head/app/big.service.ts (1-450)
+Standards read: quality.md (rules applied from the standards.txt summary; I did not open the file)

@@ -1,0 +1,4 @@
+standards: test fixture
+STD kb/repo-instructions/standards/quality.md (72 lines; read whole) PASSES: Quality - size limits, naming
+STD kb/repo-instructions/standards/angular.md (167 lines; too big to read whole: grep the section) PASSES: Angular, Logic, Quality - signals
+STD kb/repo-instructions/standards/testing.md (81 lines; read whole) PASSES: Test - spec conventions

@@ -1,0 +1,6 @@
+Findings: none.
+Opened:
+- head/app/small.component.ts (whole)
+- head/app/big.service.ts (60-140, 370-430)
+Standards read: kb/repo-instructions/standards/quality.md (whole), angular.md (grep: Services)
+Reuse checked: none new

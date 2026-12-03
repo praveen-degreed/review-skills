@@ -1,0 +1,4 @@
+app/small.component.ts
+app/big.service.ts
+app/small.component.spec.ts
+app/removed.component.ts
