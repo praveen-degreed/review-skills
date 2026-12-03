@@ -10,6 +10,7 @@
 #              that still exists (checked in libs/shared/core/utils before it is named)
 #   CONSTANT   magic numbers, repeated string literals, inline regexes, URL literals, and where a constants file lives
 #   GROW       files over 300 lines the PR grows by 20+ lines, with what the file does and what the added lines do
+#   SERVICE    service mixing HTTP, state and UI; a service that subscribes itself or takes a component instance
 #   HELPER     methods over 50 lines or nested deeper than 3 levels where the PR adds a real share (10+ lines or a quarter)
 #   PLACEMENT  exported types or sizeable pure functions inside component/service files; util/model/constants files that import from a component/service file
 #   SECURITY   greps for XSS, secrets, insecure URLs, unsafe window/storage use in added lines
@@ -203,6 +204,40 @@ for p in $files_ts; do
   emit "GROW? $p:1 ${new}$nlines lines, $nadd added${tpl}; file does: $all; added lines do: $addjobs (rule: Medium; move the added responsibility to a utils mapper, a service/facade, a child component or a directive)"
 done
 grep -q '^GROW?' "$out" || emit "(none)"
+
+# ---------------------------------------------------------------- SERVICE
+# A service, facade or store is one kind: an API service (HTTP only), a state holder (signals, calls an API
+# service) or a UI service (dialogs, toasts, navigation). Leads on ADDED lines that mix kinds, a service that
+# subscribes itself, and a service that takes a component instance. passes.md Services.
+section "SERVICE (service mixing HTTP, state and UI; self-subscribing service; component instance passed in: passes.md Services, Medium)"
+export SVC_HTTP SVC_STATE SVC_UI
+SVC_HTTP='inject\((NgxHttpClient|HttpClient)\)|httpResource[<(]'
+SVC_STATE='(^|[^A-Za-z.])(signal|linkedSignal|computed)[<(]|BehaviorSubject|ReplaySubject|withState|createStore'
+SVC_UI='inject\(([A-Za-z]*(Notifier|Toast|Dialog|Modal|Drawer|SnackBar)[A-Za-z]*|Overlay)\)|\.(navigate|navigateByUrl)\(|\.show(Error|Success|Info|Warning|Toast)\(|([Dd]ialog|[Mm]odal|[Dd]rawer)[A-Za-z]*\.open[A-Za-z]*\('
+for p in $files_ts; do
+  case "$p" in *.service.ts|*.facade.ts|*.store.ts|*-facade.ts|*-store.ts|*.state.ts) ;; *) continue ;; esac
+  if [ -f "$dir/head/$p" ]; then src="$dir/head/$p"; else src=""; fi
+  kinds() { awk 'BEGIN { h = ENVIRON["SVC_HTTP"]; s = ENVIRON["SVC_STATE"]; u = ENVIRON["SVC_UI"] } $0 ~ h { a = 1 } $0 ~ s { b = 1 } $0 ~ u { c = 1 } END { printf "%s%s%s", (a ? " http" : ""), (b ? " state" : ""), (c ? " ui" : "") }'; }
+  if [ -n "$src" ]; then has=$(kinds <"$src"); else has=$(awk -F'\t' -v f="$p" '$1 == f { print $3 }' "$ts_added" | kinds); fi
+  awk -F'\t' -v f="$p" -v has="$has" '
+    BEGIN { h = ENVIRON["SVC_HTTP"]; s = ENVIRON["SVC_STATE"]; u = ENVIRON["SVC_UI"] }
+    $1 != f || $3 ~ /^[ \t]*(\/\/|\*|\/\*)/ { next }
+    function add(k, l, t) { if (!(k in first)) { first[k] = l; snip[k] = t } else more[k] = more[k] " :" l }
+    { t = $3; sub(/^[ \t]+/, "", t); t = substr(t, 1, 60) }
+    $3 ~ u && has ~ /http|state/ { add("ui", $2, t) }
+    $3 ~ h && has ~ /state/ { add("http", $2, t) }
+    $3 ~ /\.subscribe\(/ { add("sub", $2, t) }
+    $3 ~ /[(,][ \t]*[A-Za-z_]+\??:[ \t]*([A-Z][A-Za-z]*Component|ComponentRef<[^>]*>)[ \t]*[,)]/ || $3 ~ /[(,][ \t]*(owner|host|caller|instance|component)\??:[ \t]*(object|unknown|any)[ \t]*[,)]/ { add("inst", $2, t) }
+    END {
+      k2 = has; sub(/ ui/, "", k2); m["ui"] = "UI side effect (toast, dialog or navigation) in a service that also does" k2 ": return the result; the component that ran the action toasts, opens the dialog or navigates (quality.md: one toast per user action, at the component)"
+      m["http"] = "HTTP client in a state holder: put the call in a <feature>-api.service.ts that returns a cold Observable; the store calls it"
+      m["sub"] = "service subscribes itself: return the cold Observable and let the caller subscribe (takeUntilDestroyed) or use rxResource at the consumer (angular.md Services); keep it only for a component-scoped store reacting to its own source, and say so"
+      m["inst"] = "service takes a component instance or an owner object: pass data, signals or callbacks; a service must not know its caller"
+      split("ui http sub inst", order, " ")
+      for (i = 1; i <= 4; i++) { k = order[i]; if (k in first) printf "SERVICE? %s:%d %s: %s%s\n", f, first[k], m[k], snip[k], (k in more ? " (also" more[k] ")" : "") }
+    }' "$ts_added"
+done >>"$out"
+grep -q '^SERVICE?' "$out" || emit "(none)"
 
 # ---------------------------------------------------------------- HELPER
 section "HELPER (long or deeply nested methods that contain added lines; split into small helpers)"
@@ -444,6 +479,14 @@ awk -F'\t' '
   $3 ~ /\.focus\(/ && ($1 in eff) && $2 - eff[$1] <= 15 && $2 >= eff[$1] {
     print "ANGULAR? " $1 ":" $2 " focus moved inside an effect(): use afterRenderEffect() (angular.md), a plain effect runs mid change detection"
   }' "$ts_added" | head -6 >>"$out"
+# setTimeout used to wait for a render (focus, scroll, DOM read) instead of afterNextRender/afterRenderEffect
+awk -F'\t' '
+  $3 ~ /^[ \t]*(\/\/|\*)/ { next }
+  $3 ~ /setTimeout\(/ { st[$1] = $2; txt[$1] = $3 }
+  ($1 in st) && $2 - st[$1] <= 3 && $2 >= st[$1] && ($3 ~ /\.focus\(|scroll[A-Za-z]*\(|nativeElement|querySelector|getBoundingClientRect|detectChanges|markForCheck|[Ff]ocus[A-Za-z]*\(/ || (txt[$1] ~ /, *0 *\)/ && $1 ~ /\.(component|directive)\.ts$/)) && !(($1 SUBSEP st[$1]) in done) {
+    done[$1, st[$1]] = 1
+    print "ANGULAR? " $1 ":" st[$1] " setTimeout used to wait for rendering: use afterNextRender() or afterRenderEffect() (angular.md Post-render work: zoneless, a macrotask does not guarantee a render and is not cancelled on destroy)"
+  }' "$ts_added" | head -6 >>"$out"
 # ngOnChanges in a class that already uses signal inputs
 awk -F'\t' '$3 ~ /ngOnChanges\(/ { print $1 "\t" $2 }' "$ts_added" | while IFS=$'\t' read -r p l; do
   [ -f "$dir/head/$p" ] && grep -qE 'input(\.required)?[(<]' "$dir/head/$p" && echo "ANGULAR? $p:$l ngOnChanges beside signal inputs: react with computed()/effect() on the signals instead (angular.md)"
@@ -473,6 +516,6 @@ awk -F'\t' '$1 ~ /\.html$/ && $3 ~ /\[(href|src|srcdoc)\]/ { print "SEC? " $1 ":
 awk '/^SEC\?/ { f = 1 } END { exit !f }' "$out" || emit "(none)"
 
 emit ""
-emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|GROW|HELPER|PLACE|CLASSBIND|COMMENT|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
+emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|GROW|SERVICE|HELPER|PLACE|CLASSBIND|COMMENT|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
 rm -f "$added" "$ts_added" "$web_added"
 cat "$out"

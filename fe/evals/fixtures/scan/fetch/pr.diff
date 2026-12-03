@@ -601,3 +601,69 @@ new file mode 100644
 +  private readonly timer306 = setTimeout(() => this.tick(), 306);
 +  private readonly timer307 = setTimeout(() => this.tick(), 307);
 +  private readonly timer308 = setTimeout(() => this.tick(), 308);
+diff --git a/apps/lxp/conversation/conversation-state.service.ts b/apps/lxp/conversation/conversation-state.service.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/conversation/conversation-state.service.ts
+@@ -0,0 +1,26 @@
++import { inject, Injectable, signal } from '@angular/core';
++import { NgxHttpClient } from '@degreed/lxp/services';
++import { NotifierService } from '@degreed/lxp/services';
++import { Router } from '@angular/router';
++import { ConversationApiService } from './conversation-api.service';
++import { ChatComponent } from './chat.component';
++
++@Injectable()
++export class ConversationStateService {
++  private readonly api = inject(ConversationApiService);
++  private readonly http = inject(NgxHttpClient);
++  private readonly notifier = inject(NotifierService);
++  private readonly router = inject(Router);
++  readonly session = signal<number | null>(null);
++
++  save(id: number): void {
++    this.api.save(id).subscribe(() => {
++      this.notifier.showSuccess('Saved');
++      this.router.navigate(['../']);
++    });
++  }
++
++  bind(host: ChatComponent): void {
++    this.session.set(host.id);
++  }
++}
+diff --git a/apps/lxp/conversation/conversation-api.service.ts b/apps/lxp/conversation/conversation-api.service.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/conversation/conversation-api.service.ts
+@@ -0,0 +1,10 @@
++import { inject, Service } from '@angular/core';
++import { NgxHttpClient } from '@degreed/lxp/services';
++
++@Service()
++export class ConversationApiService {
++  private readonly http = inject(NgxHttpClient);
++  save(id: number) {
++    return this.http.post(`/conversations/${id}`, {});
++  }
++}
+diff --git a/apps/lxp/conversation/focus-wait.component.ts b/apps/lxp/conversation/focus-wait.component.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/conversation/focus-wait.component.ts
+@@ -0,0 +1,15 @@
++import { Component, ElementRef, inject } from '@angular/core';
++
++@Component({ selector: 'dgx-focus-wait', template: '' })
++export class FocusWaitComponent {
++  private readonly host = inject(ElementRef);
++  open(): void {
++    setTimeout(() => {
++      this.host.nativeElement.querySelector('input')?.focus();
++    }, 100);
++  }
++  poll(): void {
++    setTimeout(() => this.refresh(), 5000);
++  }
++  refresh(): void {}
++}

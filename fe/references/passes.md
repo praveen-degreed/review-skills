@@ -54,7 +54,7 @@ One owner per topic, no exceptions:
 For each changed file, in this order:
 
 1. **Read the whole file** at `head/<path>` once, not only the diff hunks: know what the file is for and what is already in it.
-2. **Read the scan leads** for the file in `<fetch dir>/scan.txt` (NEARBY, REUSE, CONSTANT, GROW, HELPER, SECURITY). A lead is a question, not a finding: open the cited line and the existing code it points at, and report only what holds up.
+2. **Read the scan leads** for the file in `<fetch dir>/scan.txt` (NEARBY, REUSE, CONSTANT, GROW, SERVICE, HELPER, SECURITY). A lead is a question, not a finding: open the cited line and the existing code it points at, and report only what holds up.
 3. **Reuse first.** Before accepting any new helper, pipe, component, constant, type or service, check the repo already lacks it: the scan's REUSE and NEARBY leads, then ONE search by behaviour (the verb and noun, e.g. `formatDuration`, `debounce`, `toast`) in `libs/shared/core/{utils,services,pipes}`, the feature's own `*.utils.ts` / `*.constants.ts`, and the file's siblings. If the file or its siblings already use a shared service or util for the same job (toasts, dialogs, HTTP error handling, translation, URL encoding, cloning, ids), new code must use it too.
 4. **Place every new symbol** with the Placement section below: stays here, a feature-local util/model/constants file, a service, or a shared lib; check the scan's PLACEMENT leads (types declared in component/service files, big pure functions, wrong import direction).
 5. **Name the existing thing**: a reuse finding cites two locations, the new code and the existing symbol's `path:line`, and says how to call it. No second location, no finding.
@@ -75,6 +75,18 @@ Quality rules that follow from it (kind rule; severity as stated):
   3. Data files are out of scope (`*.model.ts`, `*.types.ts`, `*.constants.ts`, seeds, mocks, event and route lists): their size is not a responsibility problem. No finding when the added lines only wire existing pieces (a binding, a call, an input) or are under about 20 lines of one existing responsibility. Say so in one line of the report instead.
   4. Never ask to split the whole file in this PR. Splitting what was already there goes in "Follow-up, not for this PR", once per file.
   Fix line: "Move `<symbols or line range>` (the <responsibility>) to `<file>`; the component keeps `<what stays>`." Cite the first added line of the code that moves.
+- **Services (one kind per service)**: Medium, Rule, owner Quality; never fails a category on its own. Authority: `angular.md` Services ("single responsibility"; "API services return cold Observables; writes and one-shot commands are called straight from the event handler") and `quality.md` ("one success toast per user action: the component that performed the write toasts"); cite them when standards.txt lists them. A service, facade or store is ONE of three kinds:
+  - **API service** (`<feature>-api.service.ts`): HTTP only through `NgxHttpClient`; returns cold Observables; no state, no `.subscribe()`, no toasts, dialogs or navigation.
+  - **State holder** (store, facade, state service): signals and the actions that change them; calls an API service, never `HttpClient`/`NgxHttpClient` itself.
+  - **UI service** (dialogs, drawers, toasts, breadcrumbs): opens and closes UI; no HTTP.
+  Findings, on ADDED lines only (the scan's `SERVICE?` leads):
+  1. A toast, dialog or navigation added to an API service or state holder → move it to the component that ran the action; the service returns the result (an Observable or a status signal) so the component can decide.
+  2. `HttpClient`/`NgxHttpClient` added to a state holder → move the call to the feature's `-api.service.ts` (create it, or add to the existing one) and have the store call it.
+  3. A service that subscribes itself for a one-shot command or a write (`this.api.save(x).subscribe()`, a hand-kept `Subscription[]`) → return the cold Observable; the component subscribes with `takeUntilDestroyed`, or reads it through `rxResource`. Not a finding: a component-scoped store reacting to its own source with `takeUntilDestroyed`, a timer or socket service that owns its stream, `router.events` in a breadcrumb service. Say which case it is.
+  4. A service that takes a component instance, `ComponentRef` or an `owner: object` → pass data, signals or callbacks.
+  5. A `providedIn: 'root'` (or `@Service()`) singleton that gains state for one page, one conversation or one call (a current id, a status, a "bind/release" pair) → provide it in the route or component; root singletons hold only app-wide state.
+  6. **Same job, other feature (reuse across features):** before accepting new voice-call, mode-switch, entry-state or session-state logic in one feature, search the sibling features for it (for Maestro: `degreed-coach`, `maestro-roleplay`, `maestro-guided-conversation`, `maestro-skill-check-in`, `maestro-quiz`). A third copy is a Medium reuse finding naming the copies and the shared home (for Maestro: `degreed-coach/shared`); a second copy is a Suggestion.
+  A file that is already mixed is not a finding by itself; the finding is the added line that mixes it further. Fix line: "Move `<call>` to `<file>`; `<service>` returns `<result>`."
 - **Security leads** (scan SECURITY section): confirm the value is reachable from user or server data before rating above Low; then use the Severity table.
 
 ## Placement (where code belongs; decide per symbol)
@@ -118,7 +130,7 @@ Review Quality top-down and stop descending when a higher level already explains
 - `*ngIf`/`*ngFor`/`*ngSwitch` instead of `@if`/`@for`/`@switch`; `@for` tracking by `$index` when an id exists
 - Signal Forms are the standard; flag new reactive/template-driven forms, untyped forms, `[(ngModel)]`
 - `effect()` misuse (state sync that should be `computed`/`linkedSignal`); signal inputs not called as functions
-- focus moved from a plain `effect()` (use `afterRenderEffect()`, angular.md); an `effect()` plus `untracked` used only to start a one-shot load; `ngOnChanges` in a class that already uses signal inputs (react with `computed`/`effect` on the signals); a plain mutable field read once beside signals in an OnPush component; a hand-rolled `destroyed` flag where `takeUntilDestroyed`/`DestroyRef` does the job
+- focus moved from a plain `effect()` (use `afterRenderEffect()`, angular.md); an `effect()` plus `untracked` used only to start a one-shot load; `ngOnChanges` in a class that already uses signal inputs (react with `computed`/`effect` on the signals); a plain mutable field read once beside signals in an OnPush component; a hand-rolled `destroyed` flag where `takeUntilDestroyed`/`DestroyRef` does the job; `setTimeout` used to wait for a render, focus or scroll (use `afterNextRender()`/`afterRenderEffect()`, angular.md Post-render work); new `markForCheck()`/`detectChanges()` (the app is zoneless: make the field a signal)
 - method calls with arguments, globals, arrow functions, regex in templates (the scan's `ANGULAR?` leads list method calls in bindings, interpolation, `@if`/`@for` and `@let`; a call inside a `@for` row re-runs on every change detection: Medium unless cached with `@let` or computed); an expression repeated across bindings in one `@for` row belongs in a `@let` (angular.md)
 - nested subscribes; `subscribe()` just to set a property (use `async`/`toSignal`); `BehaviorSubject` for simple state
 - empty lifecycle hooks; `any`; import-path violations (relative cross-library imports, missing `@degreed/*` alias, deep imports past the barrel)
@@ -142,7 +154,7 @@ Review Quality top-down and stop descending when a higher level already explains
 - **tag:** `Quality` | **scope:** changed `.ts`
 
 Architecture and structure
-- business logic in components; god services mixing HTTP + state + UI; service-layer boundary violations; circular dependency risk; duplicate code or reinvented shared utility; presentational components fetching data
+- business logic in components; god services mixing HTTP + state + UI (see "Services" above: one kind per service, judged on the added lines); service-layer boundary violations; circular dependency risk; duplicate code or reinvented shared utility; presentational components fetching data
 - classes over 300 lines or multiple responsibilities (see "Growing big files" above: report the added responsibility, not the whole file); functions over 50 lines; nesting deeper than 3 levels
 - missing error handling on async operations; magic numbers; dead code, unused imports, commented-out code; leftover `eslint-disable`; TODO without ticket; unnecessary `ComponentV2`-style version suffixes
 
