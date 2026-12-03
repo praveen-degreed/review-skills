@@ -39,7 +39,10 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
    capped (passes.md Code Quality, Naming rules 1-7 and Comments): confirm every NAME? and COMMENT? lead
    in scan.txt, check the other names the diff declares, and file ONE finding per file listing each
    `old` → `new` name (always a concrete replacement) and ONE per file for comments (narration at any
-   count; restating comments at 3+), plus one per misleading gate name.
+   count; restating comments at 3+), plus one per misleading gate name. Rules 1-4 are rules of form:
+   a boolean without is/are/has/can/should… fails even when its meaning is accurate, including
+   `computed()` and `@let` booleans; names a framework contract sets (`value`/`checked` `model()`,
+   lifecycle hooks) are exempt.
 7. Output per finding: `[Severity][Pass] file:line - one sentence` (+ concrete fix or
    replacement name). Mark suggestions with kind `suggestion`, max 3.
 8. If the diff adds almost no code, report only rules that apply; no simplification advice.

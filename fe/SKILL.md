@@ -14,7 +14,7 @@ compatibility: >
 allowed-tools: Bash Read Glob Grep Agent Task* Team*
 metadata:
   author: praveen-degreed
-  version: "2.4"
+  version: "2.5"
   argument-hint: "[--deep] <PR_URL> [<PR_URL2> ...]"
   handoffs: "dgx-test-runner (Run Tests), simplify (Simplify Code)"
 ---
@@ -108,7 +108,7 @@ Cite head/<path> line numbers from a Read or `grep -n` of that file, never an of
 Read-only.
 ```
 
-"No findings" is a valid result for any agent; never ask an agent to find something. But a result is only valid if the agent really read the code: check each report's `Opened:` line against the changed non-spec files it was given. If files are missing, send that agent ONE follow-up (SendMessage) naming the files to open and re-report; do not launch a new agent. If it still did not open them, list those files under `Not verified` as `not completed` for that agent's passes. Check the same way for a `Standards read:` line (the repo standards from standards.txt for its passes): a report without it, or that read fewer files than standards.txt lists for its passes, gets ONE follow-up naming the standards to read, and its citations are only trusted after that. If it still did not read them, add `Not verified: repo standards not read by <agent>` (this wording, not "not completed": the review stays complete). Reports that claim a standard says something without citing its line are not trusted; re-check the line yourself.
+"No findings" is a valid result for any agent; never ask an agent to find something. But a result is only valid if the agent really read the code: check each report's `Opened:` line against the changed non-spec files it was given; diffs and `grep -n` results do not count as opened (in a dry run on PR #4991, three of six agents listed only diffs and greps and judged the files from them). If files are missing, send that agent ONE follow-up (SendMessage) naming the files to open and re-report; do not launch a new agent. If it still did not open them, list those files under `Not verified` as `not completed` for that agent's passes. Check the same way for a `Standards read:` line (the repo standards from standards.txt for its passes): a report without it, or that read fewer files than standards.txt lists for its passes, gets ONE follow-up naming the standards to read, and its citations are only trusted after that. If it still did not read them, add `Not verified: repo standards not read by <agent>` (this wording, not "not completed": the review stays complete). Reports that claim a standard says something without citing its line are not trusted; re-check the line yourself.
 
 Deadline: at target time +50%, stop stragglers with TaskStop, mark their area "not completed", and post comment-only (no decision).
 

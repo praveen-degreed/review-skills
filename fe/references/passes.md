@@ -156,11 +156,13 @@ Models
 
 Naming - **mandatory fix, Medium, Rule, never a Suggestion** (sources: Google TypeScript style guide "names must be descriptive"; the angular.dev style guide on event handlers and on following the file's own conventions. When standards.txt lists `quality.md` and it has a `### Naming` section, that section is the authority: cite it, and where it differs from this text it wins)
 
-**Scope:** every name the diff declares (variable, constant, parameter, class field, signal, `input()`/`output()`/`model()`, method, function, class, test host or fixture), plus every existing name an added line reads as a gate (see "Names the diff relies on" below). Names on lines the diff neither adds nor relies on are out of scope.
+**Scope:** every name the diff declares (variable, constant, parameter, class field, signal, `input()`/`output()`/`model()`, method, function, class, template `@let` and `@for` alias, test host or fixture), plus every existing name an added line reads as a gate (see "Names the diff relies on" below). Names on lines the diff neither adds nor relies on are out of scope.
+
+**Contract names are exempt from every rule:** a name that a framework or interface contract sets keeps it: `value`/`checked` `model()` on a Signal Forms control (`FormValueControl`/`FormCheckboxControl`), lifecycle hooks (`ngOnInit`), and interface methods (`writeValue`, `transform`). Renaming one breaks the contract.
 
 The rules, each with the replacement the finding must give:
 
-1. **Says what the value means.** Not a generic word: `data`, `res`, `resp`, `response`, `result`, `value`, `val`, `obj`, `item`, `info`, `temp`/`tmp`, `flag`, `list`, `arr`, `stuff`. Exception: inside a generic helper whose value has no domain meaning (`deepCopy(value)`).
+1. **Says what the value means.** Not a generic word: `data`, `res`, `resp`, `response`, `result`, `value`, `val`, `obj`, `item`, `info`, `temp`/`tmp`, `flag`, `list`, `arr`, `stuff`. A template `@for` alias counts: `@for (question of questions())`, not `@for (item of questions())`. Exception: inside a generic helper whose value has no domain meaning (`deepCopy(value)`).
    ```ts
    const data = result.data as { title: string };                  // AVOID
    const programSummary = programResponse.data as { title: string };  // PREFER
@@ -170,7 +172,7 @@ The rules, each with the replacement the finding must give:
    const r = this.result();             // AVOID (used 20 lines later)
    const quizResult = this.result();    // PREFER
    ```
-3. **A boolean reads as a yes/no question:** `is`/`has`/`can`/`should`/`was`/`did`/`will` + what is true. Not a bare adjective or noun (`expanded`, `overflowing`, `loading`, `waiting`, `maestroStyle`), not verb-first (`useMaestro`, `shows`); `use…` is reserved for hooks and composables. Exception: a public `input()` named like a native HTML attribute (`disabled`, `required`, `checked`, `readonly`) keeps that name.
+3. **A boolean reads as a yes/no question:** `is`/`are`/`has`/`can`/`should`/`was`/`did`/`will` + what is true. This is a rule of FORM: a boolean without one of these prefixes fails even when its meaning is accurate (`scoresShown` → `isScoreSectionShown`). It covers every boolean the diff declares: a `signal(true)`, a `: boolean` field, a `computed()` that returns a comparison, a negation or `.some()`/`.has()`, and a template `@let` (`@let scoreOff = … && …` → `isScoreUnavailable`). Not a bare adjective or noun (`expanded`, `overflowing`, `loading`, `waiting`, `maestroStyle`), not verb-first (`useMaestro`, `shows`); `use…` is reserved for hooks and composables. Exception: a public `input()` named like a native HTML attribute (`disabled`, `required`, `readonly`) keeps that name, as does a contract name (above).
    ```ts
    protected readonly expanded = signal(false);     // AVOID
    protected readonly isExpanded = signal(false);   // PREFER
@@ -186,7 +188,7 @@ The rules, each with the replacement the finding must give:
 - Start from the scan's `NAME?` leads, open each name's declaration and uses, and drop the ones an exception covers. Then check the other names the diff declares: the scan only sees declarations on one line.
 - ONE finding per file listing every name that fails (up to 8 as `` `old` → `new` `` with the cited line, then "N more"); a misleading gate name gets its own finding.
 - ALWAYS give one concrete replacement name, matching the neighbours' style. Cite an ADDED line (the declaration if the diff adds it, else an added line that uses the name, and give the declaration line in the text).
-- A public `input()`/`output()` is renamed only if the diff adds it; otherwise name its consumers in the finding. An accurate name is not a finding.
+- A public `input()`/`output()` is renamed only if the diff adds it; otherwise name its consumers in the finding. A name that passes rules 1-7 is not a finding. An accurate meaning does not pass a rule of form (rules 1-4): check the form first, then the meaning.
 
 ## 6. Test Quality
 - **tag:** `Test` | **scope:** changed `.spec.ts` ONLY

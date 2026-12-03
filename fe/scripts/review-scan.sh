@@ -12,7 +12,7 @@
 #   HELPER     methods over 50 lines or nested deeper than 3 levels where the PR adds a real share (10+ lines or a quarter), files over 300 lines
 #   PLACEMENT  exported types or sizeable pure functions inside component/service files; util/model/constants files that import from a component/service file
 #   SECURITY   greps for XSS, secrets, insecure URLs, unsafe window/storage use in added lines
-#   NAME       declared names that break passes.md Naming (generic words, single letters, booleans that are not a question,
+#   NAME       declared names that break passes.md Naming (generic words, single letters, booleans that are not a question (incl. computed() and @let),
 #              type words in names, handlers named for the trigger, generic test fixtures)
 #   COMMENT    comments that narrate the work (any count), and files adding 3+ comment lines
 # Without <checkout-dir> the REUSE symbol search and NEARBY are skipped (stated in the output).
@@ -326,11 +326,41 @@ grep -q '^IME?' "$out" || emit "(none)"
 section "NAME (names that break passes.md Naming: mandatory fix, one finding per file with old -> new)"
 awk -F'\t' '
   function out(name, why) { if (seen[$1 SUBSEP name]++) return; if (++per[$1] > 8) { more[$1]++; return }
-    printf "NAME? %s:%d `%s` %s\n", $1, $2, name, why }
+    printf "NAME? %s:%d `%s` %s\n", $1, (oline ? oline : $2), name, why }
   function declared(t,   m) {   # the name a declaration line declares, or ""
     if (match(t, /(^|[^A-Za-z0-9_$.])(const|let|var)[ \t]+[A-Za-z_$][A-Za-z0-9_$]*/)) { m = substr(t, RSTART, RLENGTH); sub(/.*(const|let|var)[ \t]+/, "", m); return m }
     if (match(t, /^[ \t]*((public|protected|private|readonly|static|override)[ \t]+)*[A-Za-z_$][A-Za-z0-9_$]*[ \t]*[?!]?[ \t]*(:[^=;(]+)?[ \t]=[ \t][^=>]/)) { m = t; sub(/^[ \t]*((public|protected|private|readonly|static|override)[ \t]+)*/, "", m); sub(/[^A-Za-z0-9_$].*/, "", m); return m }
     return ""
+  }
+  function boolexpr(e) {   # an expression that yields true/false: a comparison, a negation or a boolean call, not a ternary or ??
+    sub(/^[ \t]*(\([^)]*\))?[ \t]*=>/, "", e)   # the computed() arrow itself
+    if (e ~ /^[ \t]*\{/) return 0                  # a block body: the reviewer judges it
+    sub(/=>.*/, "", e)                             # a comparison inside a nested callback (.find(x => x.id === id)) says nothing
+    if (e ~ /[ \t]\?[ \t]/ || e ~ /\?\?/) return 0
+    return (e ~ /^[ \t(]*!/ || e ~ /&&|\|\||===|!==|[ \t][<>]=?[ \t]|\.(some|every|has|includes|startsWith|endsWith)\(/)
+  }
+  function plain(n, t, where) {   # rules 1, 2 and 4 for one declared name
+    if (n ~ /^(data|res|resp|response|result|value|val|obj|item|info|temp|tmp|flag|list|arr|stuff)$/) out(n, "generic word (rule 1: name what the value means)" where)
+    else if (n ~ /^[A-Za-z]$/) out(n, "single letter (rule 2)" where)
+    if (n ~ /[a-z0-9](Signal|Subject|BehaviorSubject|Observable|Array|Str|Obj)$/) out(n, "type word in the name (rule 4)" where)
+  }
+  function notquestion(n) { return n != "" && n !~ /^(is|has|can|should|was|were|did|will|are|does|needs)[A-Z0-9_]/ }
+  # a computed() whose body starts on a later line: judge the next added lines of the same file
+  pend != "" && $1 == pfile && $2 <= pline + 4 {
+    body = body " " $3
+    if (body ~ (pkind == "@let" ? ";" : "\\)[ \t]*;") || $2 == pline + 4) { if (boolexpr(body)) { oline = pline; out(pend, "boolean " pkind " that is not a yes/no question (rule 3: is/has/can/should…)"); oline = 0 } pend = "" }
+  }
+  pend != "" && ($1 != pfile || $2 > pline + 4) { pend = "" }
+  # templates: @let and @for aliases (.html files and inline templates)
+  $1 ~ /\.(html|ts)$/ && match($3, /@let[ \t]+[A-Za-z_$][A-Za-z0-9_$]*[ \t]*=/) {
+    m = substr($3, RSTART, RLENGTH); sub(/@let[ \t]+/, "", m); sub(/[ \t]*=$/, "", m)
+    e = substr($3, RSTART + RLENGTH); plain(m, $3, " (template @let)")
+    if (notquestion(m) && e ~ /^[ \t]*$/) { pend = m; pkind = "@let"; pfile = $1; pline = $2; body = "" }
+    else if (notquestion(m) && boolexpr(e)) out(m, "boolean @let that is not a yes/no question (rule 3: is/has/can/should…)")
+  }
+  $1 ~ /\.(html|ts)$/ && match($3, /@for[ \t]*\([ \t]*[A-Za-z_$][A-Za-z0-9_$]*[ \t]+of[ \t]/) {
+    m = substr($3, RSTART, RLENGTH); sub(/@for[ \t]*\([ \t]*/, "", m); sub(/[ \t]+of[ \t]$/, "", m)
+    plain(m, $3, " (template @for alias)")
   }
   $1 !~ /\.ts$/ || $1 ~ /\.d\.ts$/ { next }
   { t = $3; if (t ~ /^[ \t]*(\/\/|\/\*|\*)/) next
@@ -341,8 +371,14 @@ awk -F'\t' '
       if (n ~ /^(data|mockData|testData|obj|item|result|res|value|temp|tmp)$/) out(n, "generic fixture name (rule 6: name it for what it holds)")
       next
     }
+    contract = (n ~ /^(value|checked)$/ && t ~ /=[ \t]*model[<(]/)   # Signal Forms contract names: rule exception
+    if (contract) n = ""
     if (n ~ /^(data|res|resp|response|result|value|val|obj|item|info|temp|tmp|flag|list|arr|stuff)$/) out(n, "generic word (rule 1: name what the value means)")
     else if (n ~ /^[A-Za-z]$/ && t !~ /for[ \t]*\(/) out(n, "single letter outside a loop (rule 2)")
+    if (notquestion(n) && match(t, /=[ \t]*computed(<boolean>)?\(/)) {
+      if (t ~ /computed<boolean>/) out(n, "boolean computed() that is not a yes/no question (rule 3: is/has/can/should…)")
+      else { rest = substr(t, RSTART + RLENGTH); if (rest ~ /=>[ \t]*\{/) { } else if (rest ~ /=>[ \t]*[^ \t]/) { if (boolexpr(rest)) out(n, "boolean computed() that is not a yes/no question (rule 3: is/has/can/should…)") } else { pend = n; pkind = "computed()"; pfile = $1; pline = $2; body = rest } }
+    }
     if (n != "" && n !~ /^(is|has|can|should|was|were|did|will|are|does|needs)[A-Z0-9_]/ && \
         (t ~ /=[ \t]*signal(<boolean>)?\((true|false)\)/ || t ~ /:[ \t]*boolean[ \t]*(=|;)/ || t ~ /=[ \t]*(model|input)(<boolean>)?\((true|false)\)/ || t ~ /=[ \t]*(true|false)[ \t]*;[ \t]*$/)) {
       if (!(t ~ /(input|model)/ && n ~ /^(disabled|required|checked|readonly|hidden|open|selected|multiple|autofocus|expanded)$/)) out(n, "boolean that is not a yes/no question (rule 3: is/has/can/should…)")
