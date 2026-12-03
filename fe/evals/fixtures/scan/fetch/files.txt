@@ -3,3 +3,7 @@ apps/lxp/feature/placement.utils.ts
 apps/lxp/feature/legacy.service.ts
 apps/lxp/feature/naming.component.ts
 apps/lxp/feature/naming.component.spec.ts
+apps/lxp/feature/naming-gates.component.ts
+apps/lxp/feature/naming-gates.component.html
+apps/lxp/feature/naming-let.component.html
+apps/lxp/feature/naming-find.component.ts

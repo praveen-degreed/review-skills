@@ -184,3 +184,67 @@ new file mode 100644
 +class QuizHostWithTwoQuestions {}
 +const mockData = { id: 1 };
 +const quizWithTwoQuestions = { id: 2 };
+diff --git a/apps/lxp/feature/naming-gates.component.ts b/apps/lxp/feature/naming-gates.component.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming-gates.component.ts
+@@ -0,0 +1,22 @@
++export class NamingGatesComponent {
++  protected readonly scoreUnavailable = computed(
++    () =>
++      this.type() === 'ScoredQuiz' &&
++      !this.hasPassMark()
++  );
++  protected readonly scoresShown = computed(() => this.enabled().has('scores'));
++  protected readonly locked = computed<boolean>(() => this.readOnly());
++  protected readonly headline = computed(() =>
++    this.hasPassMark() ? 'passed' : 'neutral'
++  );
++  protected readonly isScoreUnavailable = computed(
++    () => !this.hasPassMark()
++  );
++  protected readonly fallbackTitle = computed(() => this.title() ?? 'Untitled');
++  public value = model<string[]>([]);
++  public checked = model<boolean>(false);
++  protected readonly pageCount = computed(
++    () => this.pages().length
++  );
++  readonly total = computed(() => this.a() + this.b());
++}
+diff --git a/apps/lxp/feature/naming-gates.component.html b/apps/lxp/feature/naming-gates.component.html
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming-gates.component.html
+@@ -0,0 +1,6 @@
++@let scoreOff = section.type === 'scores' && scoreUnavailable();
++@let isLocked = readOnly() || scoreOff;
++@let title = section.title ?? 'Untitled';
++@for (item of questions(); track item.id) {}
++@for (question of questions(); track question.id) {}
++@let data = page();
+diff --git a/apps/lxp/feature/naming-let.component.html b/apps/lxp/feature/naming-let.component.html
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming-let.component.html
+@@ -0,0 +1,6 @@
++@let scoreOff =
++  section.type === 'scores' && scoreUnavailable();
++@let heading =
++  section.title ?? 'Untitled';
++<p>{{ heading }}</p>
++<p>{{ scoreOff }}</p>
+diff --git a/apps/lxp/feature/naming-find.component.ts b/apps/lxp/feature/naming-find.component.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/feature/naming-find.component.ts
+@@ -0,0 +1,10 @@
++export class NamingFindComponent {
++  private selectedLevel = computed(() =>
++    this.levels().find((level) => level.id === this.selectedId())
++  );
++  private selectedLevelName = computed(() => {
++    const level = this.selectedLevel();
++    return level !== undefined ? level.name : '';
++  });
++  readonly answered = computed(() => this.answers().some((a) => a.done));
++}
