@@ -55,6 +55,7 @@ COMMON MISTAKES:
 
 CODE QUALITY:
 26. Follows existing codebase patterns; incomplete implementations; over-engineering; long methods, deep nesting, magic numbers
+26a. GROWING BIG FILES (passes.md "Growing big files", Medium Rule, yours): for every `GROW?` lead, read the file, list what it already does, say what the added lines do, and when the added code is a responsibility of its own name the file it moves to (utils mapper, service/facade/store, child component, directive) and what stays. No finding when the added lines only wire existing pieces; never ask to split the whole file in this PR (that goes in "Follow-up, not for this PR", once per file).
 27. Review method and Placement (passes.md; decide for each new symbol whether it stays, or moves to a util/model/constants file, service or shared lib, and check import direction): read each changed file whole; confirm the scan.txt leads for it (REUSE, CONSTANT, HELPER, SECURITY); reuse existing shared utils/services/pipes instead of reinventing, name the existing symbol with path:line; move magic values to the feature constants file; split long or multi-job functions into small named helpers
 
 SECURITY:
