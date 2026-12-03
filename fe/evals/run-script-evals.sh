@@ -120,6 +120,12 @@ check "scan: a component is not a SERVICE lead"   1 "" grep -E "^SERVICE\\? .*\\
 check "scan: setTimeout waiting for focus"        0 "ANGULAR? apps/lxp/conversation/focus-wait.component.ts:7 setTimeout used to wait for rendering" cat "$scan_tmp/out.txt"
 check "scan: a polling setTimeout is not a render wait" 1 "" grep -E "ANGULAR\\? .*focus-wait.component.ts:12 setTimeout" "$scan_tmp/out.txt"
 check "scan: zero-delay timer in a service is not a render wait" 1 "" grep -E "ANGULAR\\? .*new-big.service.ts:.* setTimeout" "$scan_tmp/out.txt"
+E=apps/lxp/voice
+check "scan: method added next to a near-identical one" 0 "PARALLEL? $E/voice-facade.service.ts:8 \`stopAnyVoiceCall\` added next to \`stopVoiceCall\` (:4)" cat "$scan_tmp/out.txt"
+check "scan: private wrapper that picks the argument"   0 "PARALLEL? $E/check-in.component.ts:8 \`stopAnyVoiceCall\` wraps \`stopVoiceCall\` (called at :9)" cat "$scan_tmp/out.txt"
+check "scan: literal flags at call sites, one lead"     0 "FLAGARG? $E/check-in.component.ts:9 \`stopVoiceCall(true|false)\` literal flag at the call site (also :13)" cat "$scan_tmp/out.txt"
+check "scan: added boolean parameter"                   0 "FLAGARG? $E/check-in.component.ts:15 \`endCall\` takes a boolean parameter" cat "$scan_tmp/out.txt"
+check "scan: one method that decides itself is not a lead" 1 "" grep -E "^(PARALLEL|FLAGARG)\\? .*clean-facade" "$scan_tmp/out.txt"
 check "scan: no checkout still runs"            0 "no checkout: not scanned" "$scan" "$scan_tmp/fetch"
 check "scan: bad fetch dir"                      1 "usage" "$scan" "$here/nope"
 rm -rf "$scan_tmp"

@@ -17,6 +17,8 @@
 #   NAME       declared names that break passes.md Naming (generic words, single letters, booleans that are not a question (incl. computed() and @let),
 #              type words in names, handlers named for the trigger, generic test fixtures)
 #   COMMENT    comments that narrate the work (any count), and files adding 3+ comment lines
+#   ENTRY      a second entry point: an added method named like an existing one or wrapping it (PARALLEL), and
+#              caller-chosen mode flags: added boolean parameters and literal true/false arguments (FLAGARG)
 # Without <checkout-dir> the REUSE symbol search and NEARBY are skipped (stated in the output).
 set -u
 die() { echo "review-scan: $*" >&2; exit 1; }
@@ -452,6 +454,63 @@ awk -F'\t' '
   END { for (f in more) printf "NAME? %s: %d more names in this file\n", f, more[f] }' "$added" | cap 40 >>"$out"
 grep -q '^NAME?' "$out" || emit "(none)"
 
+# ---------------------------------------------------------------- ENTRY
+# passes.md "One entry point": an added method whose camelCase words contain an existing method's words in order,
+# with the same first and last word (stopAnyVoiceCall / stopVoiceCall), either in the same file or called from its
+# body (a wrapper that only picks an argument); and mode flags the callers choose.
+section "ENTRY (a second entry point or a caller-chosen flag: mandatory fix when it holds, passes.md One entry point)"
+printf '%s\n' "$files_ts" | while IFS= read -r p; do
+  [ -z "$p" ] && continue
+  [ -f "$dir/head/$p" ] || continue
+  adds=$(awk -F'\t' -v f="$p" '$1 == f { printf "%s ", $2 }' "$ts_added")
+  [ -n "$adds" ] || continue
+  awk -v p="$p" -v adds="$adds" '
+    BEGIN { n = split(adds, a, " "); for (i = 1; i <= n; i++) isadd[a[i]] = 1 }
+    function words(s, w,   k, i, c) { k = 0; for (i = 1; i <= length(s); i++) { c = substr(s, i, 1)
+        if (c ~ /[A-Z]/ || k == 0) w[++k] = tolower(c); else w[k] = w[k] c }
+      return k }
+    function within(short, long,   sw, lw, ks, kl, i, j) {   # short words, in order, inside long; same first and last word
+      if (short == long) return 0
+      ks = words(short, sw); kl = words(long, lw)
+      if (ks < 2 || ks >= kl || sw[1] != lw[1] || sw[ks] != lw[kl]) return 0
+      j = 1; for (i = 1; i <= kl && j <= ks; i++) if (lw[i] == sw[j]) j++
+      return j > ks }
+    { line[NR] = $0 }
+    $0 ~ /^[ \t]*((public|protected|private|static|async|override)[ \t]+)*[A-Za-z_$][A-Za-z0-9_$]*[ \t]*\([^)]*\)[ \t]*(:[^{=;]+)?\{[ \t]*$/ {
+      m = $0; sub(/^[ \t]*((public|protected|private|static|async|override)[ \t]+)*/, "", m); sub(/[ \t]*\(.*/, "", m)
+      if (m ~ /^(if|for|while|switch|catch|function|constructor|return)$/) next
+      nm++; mname[nm] = m; mline[nm] = NR }
+    END {
+      for (i = 1; i <= nm; i++) {
+        if (!isadd[mline[i]]) continue
+        hit = 0
+        for (j = 1; j <= nm; j++) if (j != i && (within(mname[j], mname[i]) || within(mname[i], mname[j]))) {
+          printf "PARALLEL? %s:%d `%s` added next to `%s` (:%d) (rule: Medium, One entry point; make one method decide and delete the other)\n", p, mline[i], mname[i], mname[j], mline[j]; hit = 1; break }
+        if (hit) continue
+        last = (i < nm ? mline[i + 1] - 1 : NR); if (last > mline[i] + 30) last = mline[i] + 30
+        for (l = mline[i] + 1; l <= last; l++) { t = line[l]
+          while (match(t, /\.[A-Za-z_$][A-Za-z0-9_$]*\(/)) { c = substr(t, RSTART + 1, RLENGTH - 2); t = substr(t, RSTART + RLENGTH)
+            if (within(c, mname[i])) { printf "PARALLEL? %s:%d `%s` wraps `%s` (called at :%d) (rule: Medium, One entry point; move the decision into %s and call it directly)\n", p, mline[i], mname[i], c, l, c; hit = 1; break } }
+          if (hit) break }
+      } }' "$dir/head/$p"
+done | cap 12 >>"$out"
+# boolean parameters on added declarations, and literal true/false arguments on added calls (one lead per method)
+awk -F'\t' '
+  $3 ~ /^[ \t]*(\/\/|\/\*|\*)/ { next }
+  $3 ~ /^[ \t]*((public|protected|private|static|async|override)[ \t]+)*[A-Za-z_$][A-Za-z0-9_$]*[ \t]*\([^)]*([A-Za-z_$][A-Za-z0-9_$]*[ \t]*\??[ \t]*:[ \t]*boolean|[A-Za-z_$][A-Za-z0-9_$]*[ \t]*=[ \t]*(true|false))[^)]*\)/ && $3 !~ /(^|[^A-Za-z0-9_$])(if|for|while|switch|return|new|computed|signal|input|model|effect)[ \t]*\(/ {
+    m = $3; sub(/^[ \t]*((public|protected|private|static|async|override)[ \t]+)*/, "", m); sub(/[ \t]*\(.*/, "", m)
+    if (m !~ /^(constructor|set[A-Z].*|toggle[A-Za-z]*)$/) printf "FLAGARG? %s:%d `%s` takes a boolean parameter (rule: Medium, One entry point, when the method can read that fact itself; drop the parameter)\n", $1, $2, m
+  }
+  { t = $3
+    while (match(t, /\.[A-Za-z_$][A-Za-z0-9_$]*\(([^()]*,[ \t]*)?(true|false)[ \t]*\)/)) {
+      c = substr(t, RSTART + 1); sub(/\(.*/, "", c); t = substr(t, RSTART + RLENGTH)
+      if (c ~ /^(set|next|emit|setValue|patchValue|update|toggle|of|resolve|reject|setItem|mockReturnValue|mockResolvedValue|enable|disable|focus|scrollIntoView|cloneNode|addEventListener|removeEventListener|setAttribute|toggleAttribute|markAsTouched|markAsDirty|toBe|toEqual|toHaveBeenCalledWith|subscribe|pipe|filter|map|startWith|apply|call|bind)$/) continue
+      k = $1 SUBSEP c; if (!(k in first)) { first[k] = $2; order[++no] = k } else more[k] = more[k] " :" $2
+    } }
+  END { for (i = 1; i <= no; i++) { split(order[i], a, SUBSEP)
+      printf "FLAGARG? %s:%d `%s(true|false)` literal flag at the call site%s (rule: Medium, One entry point, when %s can read that fact itself; callers make one plain call)\n", a[1], first[order[i]], a[2], (more[order[i]] ? " (also" more[order[i]] ")" : ""), a[2] } }' "$ts_added" | cap 12 >>"$out"
+grep -qE '^(PARALLEL|FLAGARG)\?' "$out" || emit "(none)"
+
 # ---------------------------------------------------------------- CAST
 section "CAST (type holes: as never, as unknown as, as any; type the value or the fixture instead)"
 awk -F'\t' '$1 ~ /\.ts$/ && $3 ~ /(as never|as unknown as|as any)([^A-Za-z0-9_]|$)/ { n[$1]++; if (!($1 in first)) first[$1] = $2 }
@@ -516,6 +575,6 @@ awk -F'\t' '$1 ~ /\.html$/ && $3 ~ /\[(href|src|srcdoc)\]/ { print "SEC? " $1 ":
 awk '/^SEC\?/ { f = 1 } END { exit !f }' "$out" || emit "(none)"
 
 emit ""
-emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|GROW|SERVICE|HELPER|PLACE|CLASSBIND|COMMENT|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
+emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|GROW|SERVICE|HELPER|PLACE|CLASSBIND|COMMENT|PARALLEL|FLAGARG|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
 rm -f "$added" "$ts_added" "$web_added"
 cat "$out"

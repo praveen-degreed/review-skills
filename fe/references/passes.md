@@ -158,6 +158,24 @@ Architecture and structure
 - classes over 300 lines or multiple responsibilities (see "Growing big files" above: report the added responsibility, not the whole file); functions over 50 lines; nesting deeper than 3 levels
 - missing error handling on async operations; magic numbers; dead code, unused imports, commented-out code; leftover `eslint-disable`; TODO without ticket; unnecessary `ComponentV2`-style version suffixes
 
+One entry point - **mandatory fix, Medium, Rule, never a Suggestion** (fe-workspace PR 5031: a fix added `stopAnyVoiceCall()` next to `stopVoiceCall(flag)` and kept a private copy in a sibling component; the accepted version made `stopVoiceCall()` decide itself and deleted both)
+- **No parallel method.** The diff adds a method (or a private wrapper) that does the job an existing method already does, under a near-identical name (`stopAnyVoiceCall` beside `stopVoiceCall`, `saveDraftNow` beside `saveDraft`), or a wrapper whose body only picks an argument for that method. Callers now have two ways to do one thing, and the next caller picks the wrong one: that is how the bug the diff fixes got in. Fix: move the decision into the existing method, change every caller to the one plain call, delete the new method. The scan lists these as `PARALLEL?`.
+- **No caller-chosen mode flag.** An added boolean parameter, or added call sites passing a literal `true`/`false`, where the method could read the same fact itself (a signal, a status, a field it already owns). Fix: the method reads the state and the parameter goes; give the replacement call. Not a finding when only the caller knows the fact (a user choice, a route param) or the API is a framework or library one. The scan lists these as `FLAGARG?`.
+- **Copies left behind.** When the diff fixes a decision in one place, every private copy of the same decision in this feature and its sibling features is deleted in the same diff and its callers use the fixed method; a copy left in place keeps the old behaviour. Name each copy with `path:line`. When another open PR changes that copy, say so instead of asking for both.
+- **The diff stays on the bug.** In a fix, a rewrite of unrelated code (a ternary restyled, a method reordered, a lint error that is already on main) is Low: ask to drop it from this PR.
+- One finding per file; it fails Architecture & Quality (decision-rules.md). Owner: Quality (`fe-code-reviewer` or `fe-combined-reviewer`); `fe-impact-analyzer` reports copies left behind in other files.
+
+  ```ts
+  // AVOID: two entry points; callers still choose the mode
+  public stopVoiceCall(callDisconnectedBeforeConnect = false): void { … }
+  public stopAnyVoiceCall(): void { this.stopVoiceCall(!this.callStarted() && this.voice.callInitiated()); }
+  // PREFER: one method decides; every caller is this.voiceFacade.stopVoiceCall()
+  public stopVoiceCall(): void {
+    const isConnecting = !this.callStarted() && this.voice.callInitiated();
+    this.voice.stopConversation(isConnecting);
+  }
+  ```
+
 Comments - **mandatory fix, Medium, Rule, never a Suggestion** (authority: the repo's `kb/repo-instructions/standards/quality.md` Comments section: write a comment only when its absence would cause a mistake; when standards.txt lists it, cite it, and it wins over this text)
 - **Work narration, at ANY count (even one comment):** a comment that talks about how the change was made instead of what the code needs: slices, phases or steps of the work ("Slice 1 renders the header… slices 2 and 3"), the brief, plan, spec, ticket or acceptance criteria ("beyond the brief's literal listing", "per the plan", "AC3"), where code came from or used to be ("ported verbatim", "moved from", "previously", "legacy seam"), line numbers in other files (`question-editor.component.ts:117`), or notes to a reviewer ("NOTE: …", "as requested"). Delete it; if a real "why" is inside, keep that one line. The scan lists these as `COMMENT? … work narration`.
 - **Restating comments, when a file adds 3 or more comment lines that fail this test:** comments that restate the code, narrate steps, run multi-line, are docblocks on obvious members (an input, a getter, a private predicate, a class named by its own name), run over about 120 characters, or carry ticket numbers or acceptance-criteria tags
@@ -217,6 +235,7 @@ The rules, each with the replacement the finding must give:
 - a new test that duplicates an existing one elsewhere in the same spec (Medium); check the full spec file before reporting a test as missing or duplicate
 - padded tests: duplicate cases, plumbing-only assertions, `should create`, trivial getter/setter or empty-hook tests, re-testing framework or dependency internals, HTTP passthrough
 - prefer few behavior tests over many shallow ones; name the behavior, not the method
+- a fix whose only tests assert that a mock was called (`toHaveBeenCalledWith(true)` on a stub) while the method that now makes the decision has no test of its own (Low): ask for one test per case where the decision lives (a service spec with the real service and a stubbed dependency), and component tests that check what the user sees
 - `NO_ERRORS_SCHEMA`/`CUSTOM_ELEMENTS_SCHEMA`; `as any` in setup; unmocked `console`; inline service stubs where a shared mock exists
 - new public behavior with no test (Quality owns "missing tests"; Test owns quality of existing ones)
 
