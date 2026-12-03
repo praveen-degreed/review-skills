@@ -14,7 +14,7 @@ compatibility: >
 allowed-tools: Bash Read Glob Grep Agent Task* Team*
 metadata:
   author: praveen-degreed
-  version: "2.8"
+  version: "2.9"
   argument-hint: "[--deep] <PR_URL> [<PR_URL2> ...]"
   handoffs: "dgx-test-runner (Run Tests), simplify (Simplify Code)"
 ---
@@ -120,6 +120,7 @@ For `--deep` mode, see `references/deep-mode.md`. For `huge` PRs, see `reference
 **Reference: `references/decision-rules.md`**
 
 1. Verify EVERY citation, all severities, in one Bash call: `<skill dir>/scripts/verify-citations.sh --added <fetch dir> 'path:line=token' ...` with a literal path and one quoted argument per finding. `token` is a code identifier the finding relies on, so a line that exists but is about something else fails. A reuse finding cites two locations (the new code and the existing util); verify both. Act on each result: `OK` keep; `CONTEXT` means the cited line is unchanged context this PR did not add, so the finding is out of scope: drop it, re-cite the added line the problem lives on, or keep it only when the diff makes that line wrong and the finding says so (agents often report pre-existing lines as PR findings); `MISMATCH` or `BAD` find the real line with `<skill dir>/scripts/verify-citations.sh --find <fetch dir> <path> <token>` and re-check, or drop the finding; `UNVERIFIABLE` or `UNCHECKED` post only if labelled "local checkout" with a line you opened, else drop it and add one line to `Not verified`. A finding whose line was never opened is never posted, and no finding says it was not re-opened (a real review posted `quiz.service.spec.ts:580` for a 76-line file: a diff offset).
+1b. Run what an `UNRUN` finding names before posting it (any finding that a spec passes without the change or tests the wrong setup is `UNRUN`, labelled or not). In the worktree, link the user's `node_modules` (`ln -s <checkout>/node_modules <worktree>/node_modules`; remove the link before cleanup), run only the named tests (`npx jest -c <project jest config> <spec> -t "<name>"`, in the background), then apply the agent's mutation to the code under test, run again and restore it with `git checkout -- <file>`. Tests that fail under the mutation do test the behaviour: drop the finding and say so in the Dropped table. Tests that still pass: keep it and quote the run. No `node_modules` or the run fails to start: post it under Suggestions as a question ("please confirm these tests fail when ..."), never as a Rule, and add `Not verified: spec run (<reason>)`.
 2. Prior-review items and agent claims you repeat are re-derived from the head code now, not copied: state only the behaviour you confirmed (a prior review said declined removals also drop adds and changes; the code showed they do not).
 3. MERGE findings with the same file:line (or the same root cause) into one; keep the domain owner's version (`passes.md` ownership table). **Naming:** when several agents propose different replacement names for the same variable, the orchestrator picks ONE (the one that names what the conditions mean, matching the neighbours' style) and posts a single finding; a naming concern raised by any agent but not filed by the Quality owner is filed by the orchestrator after opening the name's declaration and its uses. Drop findings outside the reporter's owned domain.
 4. Apply the probability x impact filter. Drop theoretical issues.
