@@ -43,6 +43,7 @@ REUSE / PRECEDENT / SIBLING SEARCH (MANDATORY, CAPPED):
      (3) SAME BUG ELSEWHERE - the pattern fixed/introduced here also appears at file:line
      (4) INCOMPLETE FIX - fix applied here but not at sibling file:line
    - Kinds 2-4 are non-blocking info, max 3 per PR.
+   - Sibling FEATURES, not only sibling files: when the diff adds voice-call handling, mode switching, entry-state (`history.state`) parsing, a route guard or session start/load logic to one Maestro experience, the siblings are the other experiences (`degreed-coach`, `maestro-roleplay`, `maestro-guided-conversation`, `maestro-skill-check-in`, `maestro-quiz`). Count the copies (passes.md "Services" item 6): a third copy is a DUPLICATE finding naming each copy and the shared home (`degreed-coach/shared`).
 9. NEW pattern with no precedent: flag "New Pattern - Needs Team Review"
 
 API CONTRACT (only when the diff adds/changes an HTTP call, GraphQL query, or *.model.ts):

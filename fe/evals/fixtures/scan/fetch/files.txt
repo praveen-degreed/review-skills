@@ -10,3 +10,6 @@ apps/lxp/feature/naming-find.component.ts
 apps/lxp/feature/big.component.ts
 apps/lxp/feature/small-growth.component.ts
 apps/lxp/feature/new-big.service.ts
+apps/lxp/conversation/conversation-state.service.ts
+apps/lxp/conversation/conversation-api.service.ts
+apps/lxp/conversation/focus-wait.component.ts
