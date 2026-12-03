@@ -36,4 +36,6 @@ PREFER tests that assert rendered output, verify user interactions, test error h
 
 If the brief lists a failing CI spec in your files (`CI failures:`), it is yours to explain first: read the spec whole and the CI excerpt, say whether the assertion or the code under test is wrong (or that you could not tell), and cite the spec line. A failing test this PR changes is a High finding.
 
+A claim that a spec does not test what it says (it passes without the change, runs the wrong setup, never reaches the branch) needs a run to be a finding: you cannot run specs here, so mark it `UNRUN` and give the spec file, the test names and a mutation that would prove it (for example "make `leaveVoice` always call `showTextMode`; these tests should then fail"). The orchestrator runs it. A green CI on the same spec is a reason to doubt the claim, not to drop it silently: say so. (PR #5007: a reasoned "these four specs never run voice-only" was wrong; the mutation made 3 of 4 fail.)
+
 "No findings" is a valid result. Never invent a finding to fill the budget.
