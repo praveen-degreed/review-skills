@@ -9,7 +9,8 @@
 #   REUSE      a new symbol that is already defined elsewhere in the repo; a hand-rolled version of a shared util
 #              that still exists (checked in libs/shared/core/utils before it is named)
 #   CONSTANT   magic numbers, repeated string literals, inline regexes, URL literals, and where a constants file lives
-#   HELPER     methods over 50 lines or nested deeper than 3 levels where the PR adds a real share (10+ lines or a quarter), files over 300 lines
+#   GROW       files over 300 lines the PR grows by 20+ lines, with what the file does and what the added lines do
+#   HELPER     methods over 50 lines or nested deeper than 3 levels where the PR adds a real share (10+ lines or a quarter)
 #   PLACEMENT  exported types or sizeable pure functions inside component/service files; util/model/constants files that import from a component/service file
 #   SECURITY   greps for XSS, secrets, insecure URLs, unsafe window/storage use in added lines
 #   NAME       declared names that break passes.md Naming (generic words, single letters, booleans that are not a question (incl. computed() and @let),
@@ -178,6 +179,31 @@ printf '%s\n' "$files_ts" | while IFS= read -r p; do
 done
 grep -q '^CONSTANT' "$out" || emit "(none)"
 
+# ---------------------------------------------------------------- GROW
+# A file over 300 lines that the PR grows by 20+ lines (or a new file over 300 lines): list what the file
+# does and what the added lines do, so the reviewer can say where the added code belongs.
+section "GROW (big files the PR makes bigger: move the added responsibility out; passes.md Responsibility)"
+for p in $files_ts; do
+  nadd=$(awk -F'\t' -v f="$p" '$1 == f { n++ } END { print n + 0 }' "$ts_added")
+  if [ -f "$dir/head/$p" ]; then nlines=$(awk 'END { print NR }' "$dir/head/$p"); src="$dir/head/$p"
+  else nlines=$nadd; src=""; fi   # head not fetched: the added lines are a lower bound (the whole file when it is new)
+  [ "$nlines" -gt 300 ] && [ "$nadd" -ge 20 ] || continue
+  case "$p" in *.model.ts|*.models.ts|*.types.ts|*.constants.ts|*.seed.ts|*mock*|*.events.ts|*.routes.ts|*.stories.ts|*fixture*) continue ;; esac   # data files: size is not a responsibility problem
+  new=""; [ "$nadd" -ge "$nlines" ] && new="new file, "
+  html="${p%.ts}.html"; tpl=""
+  [ -f "$dir/head/$html" ] && tpl=", template $(awk 'END { print NR }' "$dir/head/$html") lines"
+  jobs() { awk '
+    function c(k, re) { if ($0 ~ re) n[k]++ }
+    { c("deps", "inject\\("); c("http", "[Hh]ttp[A-Za-z]*\\.|rxResource|httpResource|resource\\(|fetch\\("); c("streams", "\\.subscribe\\(|\\.pipe\\(|Subject|WebSocket|EventSource|postMessage|addEventListener|\\.on\\("); c("timers", "setTimeout|setInterval|requestAnimationFrame"); c("dom", "nativeElement|document\\.|window\\.|ElementRef|Renderer2"); c("mapping", "\\.map\\(|\\.reduce\\(|\\.filter\\(|\\.sort\\(|JSON\\.parse"); c("state", "signal\\(|computed\\(|linkedSignal\\(|\\.set\\(|\\.update\\(") }
+    END { o = ""; split("deps http streams timers dom mapping state", k, " "); for (i = 1; i <= 7; i++) if (n[k[i]]) o = o (o ? " " : "") k[i] "(" n[k[i]] ")"; print (o ? o : "none found") }'; }
+  if [ -n "$src" ]; then all=$(jobs <"$src"); else all=$(awk -F'\t' -v f="$p" '$1 == f { print $3 }' "$ts_added" | jobs); fi
+  addjobs=$(awk -F'\t' -v f="$p" '$1 == f { print $3 }' "$ts_added" | jobs)
+  # a real new job in the added lines, or a large addition, or a new big file; a few signals or bindings are wiring
+  case "$addjobs" in *http*|*streams*|*timers*|*dom*|*mapping*) ;; *) [ "$nadd" -ge 60 ] || [ -n "$new" ] || continue ;; esac
+  emit "GROW? $p:1 ${new}$nlines lines, $nadd added${tpl}; file does: $all; added lines do: $addjobs (rule: Medium; move the added responsibility to a utils mapper, a service/facade, a child component or a directive)"
+done
+grep -q '^GROW?' "$out" || emit "(none)"
+
 # ---------------------------------------------------------------- HELPER
 section "HELPER (long or deeply nested methods that contain added lines; split into small helpers)"
 for p in $files_ts; do
@@ -186,7 +212,6 @@ for p in $files_ts; do
   awk -F'\t' -v f="$p" '$1 == f { print $2 }' "$ts_added" >"$tmp"
   nlines=$(awk 'END { print NR }' "$dir/head/$p")
   nadd=$(awk 'END { print NR }' "$tmp")
-  [ "$nlines" -gt 300 ] && [ "$nadd" -ge 50 ] && emit "HELPER? $p:1 file has $nlines lines, $nadd added (over 300: more than one responsibility?)"
   awk -v f="$p" '
     function strip(t) { gsub(/\x27([^\x27\\]|\\.)*\x27|"([^"\\]|\\.)*"|`([^`\\]|\\.)*`/, "", t); sub(/\/\/.*/, "", t); return t }
     NR == FNR { add[$1] = 1; next }
@@ -448,6 +473,6 @@ awk -F'\t' '$1 ~ /\.html$/ && $3 ~ /\[(href|src|srcdoc)\]/ { print "SEC? " $1 ":
 awk '/^SEC\?/ { f = 1 } END { exit !f }' "$out" || emit "(none)"
 
 emit ""
-emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|HELPER|PLACE|CLASSBIND|COMMENT|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
+emit "review-scan: $(grep -c -E '^(REUSE|CONSTANT|GROW|HELPER|PLACE|CLASSBIND|COMMENT|DGAT|IME|CAST|ANGULAR|SEC)\?' "$out") lead(s)"
 rm -f "$added" "$ts_added" "$web_added"
 cat "$out"

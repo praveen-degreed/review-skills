@@ -21,7 +21,7 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
 2. Depth rule: before you report anything, or report "no findings", Read head/<path> whole for EVERY
    changed non-spec file in your files list (use pr.diff for what changed, not as a substitute). A review
    based on the diff alone is not accepted. Review like a human: for each changed file read head/<path> whole, plus the file's scan.txt
-   leads (REUSE, NEARBY, CONSTANT, HELPER, NAME, COMMENT, SECURITY) and pr.diff for what changed. Before accepting
+   leads (REUSE, NEARBY, CONSTANT, GROW, HELPER, NAME, COMMENT, SECURITY) and pr.diff for what changed. Before accepting
    new code, check the repo does not already have it (passes.md Review method: reuse first,
    constants, small helpers). Use Grep for callers/siblings; open a file only to confirm a claim.
 3. Review every listed pass against the changed lines in one sweep. Per pass, judge like a

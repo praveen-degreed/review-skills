@@ -7,3 +7,6 @@ apps/lxp/feature/naming-gates.component.ts
 apps/lxp/feature/naming-gates.component.html
 apps/lxp/feature/naming-let.component.html
 apps/lxp/feature/naming-find.component.ts
+apps/lxp/feature/big.component.ts
+apps/lxp/feature/small-growth.component.ts
+apps/lxp/feature/new-big.service.ts

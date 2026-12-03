@@ -54,7 +54,7 @@ One owner per topic, no exceptions:
 For each changed file, in this order:
 
 1. **Read the whole file** at `head/<path>` once, not only the diff hunks: know what the file is for and what is already in it.
-2. **Read the scan leads** for the file in `<fetch dir>/scan.txt` (NEARBY, REUSE, CONSTANT, HELPER, SECURITY). A lead is a question, not a finding: open the cited line and the existing code it points at, and report only what holds up.
+2. **Read the scan leads** for the file in `<fetch dir>/scan.txt` (NEARBY, REUSE, CONSTANT, GROW, HELPER, SECURITY). A lead is a question, not a finding: open the cited line and the existing code it points at, and report only what holds up.
 3. **Reuse first.** Before accepting any new helper, pipe, component, constant, type or service, check the repo already lacks it: the scan's REUSE and NEARBY leads, then ONE search by behaviour (the verb and noun, e.g. `formatDuration`, `debounce`, `toast`) in `libs/shared/core/{utils,services,pipes}`, the feature's own `*.utils.ts` / `*.constants.ts`, and the file's siblings. If the file or its siblings already use a shared service or util for the same job (toasts, dialogs, HTTP error handling, translation, URL encoding, cloning, ids), new code must use it too.
 4. **Place every new symbol** with the Placement section below: stays here, a feature-local util/model/constants file, a service, or a shared lib; check the scan's PLACEMENT leads (types declared in component/service files, big pure functions, wrong import direction).
 5. **Name the existing thing**: a reuse finding cites two locations, the new code and the existing symbol's `path:line`, and says how to call it. No second location, no finding.
@@ -65,6 +65,16 @@ Quality rules that follow from it (kind rule; severity as stated):
 - **Reinvented shared code** (a util, service, pipe, component, model or constant that already exists): Medium. High only when the hand-rolled version is demonstrably weaker on security or correctness (sanitising, encoding, auth, URL building); state the difference.
 - **Magic values**: Low for a stray literal; Medium for a timeout, delay, limit, page size, threshold, API path, storage key, route or feature key, or any value used in two or more places. Fix: a named `UPPER_SNAKE_CASE` constant in the feature's `<feature>.constants.ts` (the existing one if present, per the scan's CONSTANT-HOME), `as const` or an enum for related sets. Not constants: `0`, `1`, `-1`, array indexes, a translation key used once, test fixtures.
 - **Big or tangled functions**: a function over 50 lines, nesting deeper than 3, or doing two or more jobs (fetch, map, format, side effect) is Medium. Fix: name the helpers and the cut points. Pure data logic goes to a `<feature>.utils.ts` function that is testable without TestBed; component methods stay thin.
+- **Growing big files (Responsibility)**: Medium, Rule, owner Quality. When the diff adds 20 or more lines to a `.ts` file over 300 lines (`kb/repo-instructions/standards/quality.md` Complexity Thresholds: "Classes over 300 lines: split responsibilities"), or adds a new file over 300 lines, the finding is about the ADDED code, not the whole file:
+  1. List what the file already does, from the scan's `GROW?` lead and your read: data loading (HTTP, resources), streams and sockets, timers, DOM work, mapping and formatting, state, and template regions.
+  2. Say which of those the added lines do. When the added code is a responsibility of its own, name where it goes, with the file to create or the existing file to add it to:
+     - mapping, formatting or a decision on plain data → a pure function in `<feature>.utils.ts` (testable without TestBed);
+     - HTTP, a stream, a socket, a timer loop or state shared across views → a service, facade or store (`@Service`), and the component only wires it;
+     - a template region with its own inputs and outputs → a child component;
+     - DOM behaviour (focus, scroll, resize, outside click) → a directive (or `hostDirectives`).
+  3. Data files are out of scope (`*.model.ts`, `*.types.ts`, `*.constants.ts`, seeds, mocks, event and route lists): their size is not a responsibility problem. No finding when the added lines only wire existing pieces (a binding, a call, an input) or are under about 20 lines of one existing responsibility. Say so in one line of the report instead.
+  4. Never ask to split the whole file in this PR. Splitting what was already there goes in "Follow-up, not for this PR", once per file.
+  Fix line: "Move `<symbols or line range>` (the <responsibility>) to `<file>`; the component keeps `<what stays>`." Cite the first added line of the code that moves.
 - **Security leads** (scan SECURITY section): confirm the value is reachable from user or server data before rating above Low; then use the Severity table.
 
 ## Placement (where code belongs; decide per symbol)
@@ -133,7 +143,7 @@ Review Quality top-down and stop descending when a higher level already explains
 
 Architecture and structure
 - business logic in components; god services mixing HTTP + state + UI; service-layer boundary violations; circular dependency risk; duplicate code or reinvented shared utility; presentational components fetching data
-- classes over 300 lines or multiple responsibilities; functions over 50 lines; nesting deeper than 3 levels
+- classes over 300 lines or multiple responsibilities (see "Growing big files" above: report the added responsibility, not the whole file); functions over 50 lines; nesting deeper than 3 levels
 - missing error handling on async operations; magic numbers; dead code, unused imports, commented-out code; leftover `eslint-disable`; TODO without ticket; unnecessary `ComponentV2`-style version suffixes
 
 Comments - **mandatory fix, Medium, Rule, never a Suggestion** (authority: the repo's `kb/repo-instructions/standards/quality.md` Comments section: write a comment only when its absence would cause a mistake; when standards.txt lists it, cite it, and it wins over this text)
