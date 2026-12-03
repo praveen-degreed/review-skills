@@ -35,6 +35,10 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
 5. Apply ownership yourself: one finding per root cause, filed under the owning pass
    (passes.md table). A stale comment is a Quality finding only. Do not file the same
    line under two passes.
+5b. One entry point is YOURS here (passes.md Code Quality, One entry point; mandatory Medium Rule): confirm every
+   PARALLEL? and FLAGARG? lead; when callers get a second method for one job, a wrapper that picks the
+   argument, or a flag the method could read itself, file ONE finding per file with the one plain call that
+   replaces them, and name any copy of the fixed decision left in a sibling file.
 6. Naming and comments are YOURS here and are mandatory Medium Rules, never suggestions and never
    capped (passes.md Code Quality, Naming rules 1-7 and Comments): confirm every NAME? and COMMENT? lead
    in scan.txt, check the other names the diff declares, and file ONE finding per file listing each

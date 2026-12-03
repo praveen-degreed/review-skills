@@ -13,3 +13,6 @@ apps/lxp/feature/new-big.service.ts
 apps/lxp/conversation/conversation-state.service.ts
 apps/lxp/conversation/conversation-api.service.ts
 apps/lxp/conversation/focus-wait.component.ts
+apps/lxp/voice/voice-facade.service.ts
+apps/lxp/voice/check-in.component.ts
+apps/lxp/voice/clean-facade.service.ts

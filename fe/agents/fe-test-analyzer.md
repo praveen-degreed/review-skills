@@ -31,7 +31,7 @@ Appropriate: HTTP calls, external services, complex dependencies.
 Problematic: mocking the thing under test; toHaveBeenCalled as the only assertion.
 7. `as any` in spec setup (you own it in .spec.ts); NO_ERRORS_SCHEMA/CUSTOM_ELEMENTS_SCHEMA; unmocked console; inline service stubs where a shared mock exists
 
-REJECT tests that only test "should create", only verify mock invocations, or skip error/edge cases.
+REJECT tests that only test "should create", only verify mock invocations, or skip error/edge cases. In a bug fix whose only tests check that a stub was called with a flag, while the method that now decides has no spec of its own, file Low (passes.md Test Quality): one test per case where the decision lives.
 PREFER tests that assert rendered output, verify user interactions, test error handling.
 
 If the brief lists a failing CI spec in your files (`CI failures:`), it is yours to explain first: read the spec whole and the CI excerpt, say whether the assertion or the code under test is wrong (or that you could not tell), and cite the spec line. A failing test this PR changes is a High finding.

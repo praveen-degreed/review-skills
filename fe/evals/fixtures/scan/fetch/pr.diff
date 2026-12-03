@@ -667,3 +667,61 @@ new file mode 100644
 +  }
 +  refresh(): void {}
 +}
+diff --git a/apps/lxp/voice/voice-facade.service.ts b/apps/lxp/voice/voice-facade.service.ts
+--- a/apps/lxp/voice/voice-facade.service.ts
++++ b/apps/lxp/voice/voice-facade.service.ts
+@@ -4,4 +4,9 @@
+   public stopVoiceCall(callDisconnectedBeforeConnect = false): void {
+     this.voice.stopConversation(callDisconnectedBeforeConnect);
+   }
++
++  public stopAnyVoiceCall(): void {
++    const isConnecting = !this.callStarted() && this.voice.callInitiated();
++    this.stopVoiceCall(isConnecting);
++  }
+ }
+diff --git a/apps/lxp/voice/check-in.component.ts b/apps/lxp/voice/check-in.component.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/voice/check-in.component.ts
+@@ -0,0 +1,18 @@
++export class CheckInComponent {
++  private readonly voiceFacade = inject(VoiceFacadeService);
++
++  public ngOnDestroy(): void {
++    this.stopAnyVoiceCall();
++  }
++
++  private stopAnyVoiceCall(): void {
++    this.voiceFacade.stopVoiceCall(true);
++  }
++
++  public leave(): void {
++    this.voiceFacade.stopVoiceCall(false);
++  }
++  private endCall(wasConnecting: boolean): void {
++    this.voiceFacade.stopVoiceCall();
++  }
++}
+diff --git a/apps/lxp/voice/clean-facade.service.ts b/apps/lxp/voice/clean-facade.service.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/lxp/voice/clean-facade.service.ts
+@@ -0,0 +1,17 @@
++export class CleanFacadeService {
++  private readonly voice = inject(VoiceService);
++  private readonly isOpen = signal(false);
++
++  public stopVoiceCall(): void {
++    const isConnecting = !this.callStarted() && this.voice.callInitiated();
++    this.voice.stopConversation(isConnecting);
++  }
++
++  public startVoiceCall(): void {
++    this.voice.startConversation();
++  }
++
++  public setOpen(isOpen: boolean): void {
++    this.isOpen.set(false);
++  }
++}

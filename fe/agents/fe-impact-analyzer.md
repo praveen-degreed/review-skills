@@ -41,7 +41,7 @@ REUSE / PRECEDENT / SIBLING SEARCH (MANDATORY, CAPPED):
      (1) DUPLICATE - an existing helper/component already does this (may be blocking if shared)
      (2) PRECEDENT - how the same lib/siblings already do it; match it
      (3) SAME BUG ELSEWHERE - the pattern fixed/introduced here also appears at file:line
-     (4) INCOMPLETE FIX - fix applied here but not at sibling file:line
+     (4) INCOMPLETE FIX - fix applied here but not at sibling file:line; this includes a private copy of the fixed decision left in a sibling feature (passes.md One entry point, "Copies left behind": Medium, name each copy and the fixed method its callers should use)
    - Kinds 2-4 are non-blocking info, max 3 per PR.
    - Sibling FEATURES, not only sibling files: when the diff adds voice-call handling, mode switching, entry-state (`history.state`) parsing, a route guard or session start/load logic to one Maestro experience, the siblings are the other experiences (`degreed-coach`, `maestro-roleplay`, `maestro-guided-conversation`, `maestro-skill-check-in`, `maestro-quiz`). Count the copies (passes.md "Services" item 6): a third copy is a DUPLICATE finding naming each copy and the shared home (`degreed-coach/shared`).
 9. NEW pattern with no precedent: flag "New Pattern - Needs Team Review"
