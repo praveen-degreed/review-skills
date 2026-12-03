@@ -186,4 +186,21 @@ check "lint: red CI with the failing spec named"           0 "PASS lint-review" 
 check "lint: ci-failures.sh not run is a warning"          0 "WARN R10" "$lint" "$rv/ci-red-named.md" --fetch-dir "$here/fixtures/ci/fetch"
 rm -rf "$ci_tmp"
 
+# check-report.sh: did the agent read what it judged
+cr="$here/../scripts/check-report.sh"
+crf="$here/fixtures/check-report/fetch"
+crr="$here/fixtures/check-report/reports"
+crun() { "$cr" "$crf" --agent "$1" --passes "$2" <"$crr/$3"; }
+check "report: whole and covering ranges pass"          0 "check-report: PASS fe-code-reviewer" crun fe-code-reviewer "Quality" good.txt
+check "report: a diff-only entry is not opened"         2 "MISSING-FILE app/big.service.ts (450 lines): diff or grep only" crun fe-code-reviewer "Quality" diff-only.txt
+check "report: big-file ranges must cover added lines"  2 "MISSING-FILE app/big.service.ts (450 lines): ranges miss 3 added line(s): 400,401,402" crun fe-code-reviewer "Quality" partial.txt
+check "report: a small file read in part"               2 "MISSING-FILE app/small.component.ts (60 lines): ranges cover 30 of 60 lines" crun fe-code-reviewer "Quality" partial.txt
+check "report: follow-up names the hunks to read"       2 "head/app/big.service.ts in ranges covering the added lines 100-105, 400-402" crun fe-code-reviewer "Quality" partial.txt
+check "report: a standard it says it did not open"      2 "MISSING-STD kb/repo-instructions/standards/quality.md" crun fe-code-reviewer "Quality" std-not-opened.txt
+check "report: a standard for another pass is not required" 1 "" sh -c "\"$cr\" \"$crf\" --agent fe-code-reviewer --passes Quality <\"$crr/std-not-opened.txt\" | grep testing.md"
+check "report: Reuse checked is required for the code reviewer" 2 "MISSING-LINE Reuse checked" crun fe-code-reviewer "Quality" std-not-opened.txt
+check "report: the test analyzer is checked on specs"   0 "check-report: PASS fe-test-analyzer" crun fe-test-analyzer "Test" test-good.txt
+check "report: logic reviewer needs no Reuse line"      0 "check-report: PASS fe-logic-reviewer" crun fe-logic-reviewer "Logic" good.txt
+check "report: bad usage"                               1 "usage" "$cr" "$here/nope" --agent x
+
 exit $fail

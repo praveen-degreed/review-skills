@@ -1,0 +1,3 @@
+Opened: head/app/small.component.ts (1-30); head/app/big.service.ts (90-120)
+Standards read: quality.md (whole); angular.md (Services section)
+Reuse checked: none new

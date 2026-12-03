@@ -12,7 +12,7 @@ common/scripts/    shared by both skills (edit here once)
   verify-citations.sh  drop a finding whose cited line or token does not exist
   ci-failures.sh     why CI failed (Jest/Angular and pytest/ruff)
   pr-worktree.sh     a throwaway worktree of the PR head   cleanup-pr.sh   remove the fetch dir
-fe/                review-prs: SKILL.md, agents/ (fe-*), references/, scripts/ (triage, split, scan, lint, find-endpoint), evals/
+fe/                review-prs: SKILL.md, agents/ (fe-*), references/, scripts/ (triage, split, scan, lint, check-report, find-endpoint), evals/
 net/               review-prs-net: SKILL.md (routes to the team skills that live in degreed/Degreed) and scripts/triage.sh (the routing); no agents of its own
 be/                review-prs-be: SKILL.md, agents/ (py-*), references/ (incl. the degreed-assistant repo profile), scripts/triage.sh
 install.sh         installs one or both skills

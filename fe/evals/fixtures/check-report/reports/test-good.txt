@@ -1,0 +1,2 @@
+Opened: head/app/small.component.spec.ts (whole)
+Standards read: kb/repo-instructions/standards/testing.md (whole)

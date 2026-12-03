@@ -1,0 +1,38 @@
+diff --git a/app/small.component.ts b/app/small.component.ts
+--- a/app/small.component.ts
++++ b/app/small.component.ts
+@@ -1,0 +1,1 @@
++import { Component } from '@angular/core';
+diff --git a/app/small.component.ts b/app/small.component.ts
+--- a/app/small.component.ts
++++ b/app/small.component.ts
+@@ -20,0 +20,5 @@
++  line20();
++  line21();
++  line22();
++  line23();
++  line24();
+diff --git a/app/big.service.ts b/app/big.service.ts
+--- a/app/big.service.ts
++++ b/app/big.service.ts
+@@ -100,0 +100,6 @@
++  step100();
++  step101();
++  step102();
++  step103();
++  step104();
++  step105();
+diff --git a/app/big.service.ts b/app/big.service.ts
+--- a/app/big.service.ts
++++ b/app/big.service.ts
+@@ -400,0 +400,3 @@
++  step400();
++  step401();
++  step402();
+diff --git a/app/small.component.spec.ts b/app/small.component.spec.ts
+--- a/app/small.component.spec.ts
++++ b/app/small.component.spec.ts
+@@ -5,0 +5,3 @@
++  it('5', () => {});
++  it('6', () => {});
++  it('7', () => {});

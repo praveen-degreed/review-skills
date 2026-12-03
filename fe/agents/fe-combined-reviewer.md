@@ -50,4 +50,4 @@ You review a small PR in one pass. Inputs: the triage plan's Passes list and <FE
 
 "No findings" is a valid result. Never invent a finding to fill the budget.
 
-End your report with one line: `Opened: <every head/<path> you read whole>`. The orchestrator checks it against the changed files.
+End your report with `Opened: <every head/<path> you read whole>`, `Standards read:` and `Reuse checked:` lines, then run the brief's Self-check (`check-report.sh`) and end with its last line. The orchestrator runs the same check.
