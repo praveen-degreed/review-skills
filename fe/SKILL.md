@@ -14,8 +14,8 @@ compatibility: >
 allowed-tools: Bash Read Glob Grep Agent Task* Team*
 metadata:
   author: praveen-degreed
-  version: "2.10"
-  argument-hint: "[--deep] <PR_URL> [<PR_URL2> ...]"
+  version: "2.11"
+  argument-hint: "[--deep] <PR_URL> [<PR_URL2> ...] | --local [BASE]"
   handoffs: "dgx-test-runner (Run Tests), simplify (Simplify Code)"
 ---
 
@@ -30,8 +30,19 @@ Frontend-focused PR review for Angular 22, TypeScript, Apollo Design System, and
 ```
 /review-prs <PR_URL>                    # Standard: triaged, only relevant agents
 /review-prs --deep <PR_URL>             # Deep review (2 reviewers x 5 agents)
+/review-prs --local [BASE]              # No PR: review the local diff against BASE (default origin/main), print the review, post nothing
 # Huge PRs (>1500 added or >50 files) are auto-split into review units, reviewed fully, consolidated and posted as one review
 ```
+
+## Local mode (`--local [BASE]`)
+
+Use it before a PR exists. Run from inside the checkout to review. All steps run as for a PR, with these changes only:
+
+- Step 0.1-0.2: run `<skill dir>/scripts/fetch-pr.sh --local [BASE]` from the checkout. It writes the same fetch dir from git: the diff from the merge-base with BASE to the working tree (committed, staged, unstaged and untracked files), `meta.json` with `"local": true`, and `head/` from the working tree. Do not run `pr-worktree.sh`: the checkout itself is `Checkout:` and the `--root` / worktree argument of `review-scan.sh`, `digest.sh` and `standards.sh` (it is read-only for the whole review). If fetch-pr.sh says `no changes against <BASE>`, say so and stop.
+- Step 0.6: there is no `checks.txt`, so the CI line is `Not verified: CI status (local review, no PR)`. Do not run `ci-failures.sh`.
+- Step 1: there is no PR body and no prior review. Take the intent from the branch name, the commit messages (`git log <mergeBase>..HEAD` with `mergeBase` from `meta.json`) and the user's request. Skip `gh api .../reviews`.
+- Step 4: write and lint `review.md` the same way (lint skips the head-moved check without `pr-ref.txt`). Do not post with `gh`. Print the review in the conversation. Use the same result line, and the Safety Guardrail still removes the result line from an incomplete review.
+- Step 5: run `cleanup-pr.sh <fetch dir>` only (it accepts `review-pr-local.*`). There is no worktree to remove.
 
 ## Prerequisites
 
@@ -159,7 +170,7 @@ After posting (also after a comment-only post from the Safety Guardrail, and whe
 <skill dir>/scripts/pr-worktree.sh cleanup <worktree dir>    # skip if no worktree was created
 ```
 
-Run them as two separate Bash calls with literal paths (same rule as Step 4). Each script deletes only its own folder (`review-pr-<number>.*` and `review-wt-<number>.*`) directly inside the temp dir and refuses anything else. If one errors, say so in one line; never retry with a broader `rm`.
+Run them as two separate Bash calls with literal paths (same rule as Step 4). Each script deletes only its own folder (`review-pr-<number>.*` or `review-pr-local.*`, and `review-wt-<number>.*`) directly inside the temp dir and refuses anything else. If one errors, say so in one line; never retry with a broader `rm`.
 
 ## Safety Guardrail
 

@@ -198,6 +198,7 @@ crf="$here/fixtures/check-report/fetch"
 crr="$here/fixtures/check-report/reports"
 crun() { "$cr" "$crf" --agent "$1" --passes "$2" <"$crr/$3"; }
 check "report: whole and covering ranges pass"          0 "check-report: PASS fe-code-reviewer" crun fe-code-reviewer "Quality" good.txt
+check "report: bare paths count as read whole"         0 "check-report: PASS fe-code-reviewer" crun fe-code-reviewer "Quality" bare-paths.txt
 check "report: a diff-only entry is not opened"         2 "MISSING-FILE app/big.service.ts (450 lines): diff or grep only" crun fe-code-reviewer "Quality" diff-only.txt
 check "report: big-file ranges must cover added lines"  2 "MISSING-FILE app/big.service.ts (450 lines): ranges miss 3 added line(s): 400,401,402" crun fe-code-reviewer "Quality" partial.txt
 check "report: a small file read in part"               2 "MISSING-FILE app/small.component.ts (60 lines): ranges cover 30 of 60 lines" crun fe-code-reviewer "Quality" partial.txt
@@ -208,5 +209,27 @@ check "report: Reuse checked is required for the code reviewer" 2 "MISSING-LINE 
 check "report: the test analyzer is checked on specs"   0 "check-report: PASS fe-test-analyzer" crun fe-test-analyzer "Test" test-good.txt
 check "report: logic reviewer needs no Reuse line"      0 "check-report: PASS fe-logic-reviewer" crun fe-logic-reviewer "Logic" good.txt
 check "report: bad usage"                               1 "usage" "$cr" "$here/nope" --agent x
+
+# fetch-pr.sh --local: a throwaway repo with a base commit, then a committed, an unstaged and an untracked change.
+fetch=$(script fetch-pr.sh); cleanup=$(script cleanup-pr.sh)
+lr=$(mktemp -d "${TMPDIR:-/tmp/}evals-local.XXXXXX")
+( cd "$lr" && git init -q -b main && git config user.email e@x && git config user.name e \
+  && printf 'a\nb\n' >keep.ts && printf 'x\n' >gone.ts && git add . && git commit -qm base && git branch base \
+  && git switch -qc feat && printf 'a\nB\n' >keep.ts && git rm -q gone.ts && git commit -qm change \
+  && printf 'c\n' >>keep.ts && printf 'new\n' >added.ts )
+ld=$(cd "$lr" && "$fetch" --local base 2>/dev/null | head -1)
+check "local: fetch dir name"                   0 "review-pr-local." echo "$ld"
+check "local: committed, unstaged and untracked files listed" 0 "added.ts" sh -c "sort \"$ld/files.txt\" | tr '\n' ' '"
+check "local: deleted file listed"              0 "gone.ts" cat "$ld/files.txt"
+check "local: meta marks local"                 0 '"local": true' cat "$ld/meta.json"
+check "local: stats count working-tree lines"   0 "keep.ts	+2	-1" cat "$ld/stats.txt"
+check "local: head has the working-tree file"   0 "c" cat "$ld/head/keep.ts"
+check "local: untracked file in the diff"       0 "+++ b/added.ts" cat "$ld/pr.diff"
+check "local: no checks.txt and no pr-ref.txt"  1 "" sh -c "ls \"$ld/checks.txt\" \"$ld/pr-ref.txt\" 2>/dev/null | grep ."
+check "local: cleanup accepts the local dir"    0 "removed" "$cleanup" "$ld"
+check "local: no changes is an error"           1 "no changes against feat" sh -c "cd \"$lr\" && git add -A && git commit -qm wip && \"$fetch\" --local feat"
+check "local: unknown base is an error"         1 "unknown base: nope" sh -c "cd \"$lr\" && \"$fetch\" --local nope"
+check "local: outside git is an error"          1 "inside a git checkout" sh -c "cd / && \"$fetch\" --local"
+rm -rf "$lr"
 
 exit $fail
