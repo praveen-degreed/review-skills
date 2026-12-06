@@ -9,9 +9,9 @@ dir=${1:-}
 [ -n "$dir" ] || die "usage: cleanup-pr.sh <fetch dir>"
 [ -d "$dir" ] && [ ! -L "$dir" ] || die "not a plain directory: $dir"
 
-# Name must be what fetch-pr.sh's mktemp produces: review-pr-<number>.<random>
+# Name must be what fetch-pr.sh's mktemp produces: review-pr-<number>.<random> or review-pr-local.<random>
 case "$(basename "$dir")" in
-  review-pr-[0-9]*.*) ;;
+  review-pr-[0-9]*.* | review-pr-local.*) ;;
   *) die "refusing, not a review-pr fetch dir: $dir" ;;
 esac
 

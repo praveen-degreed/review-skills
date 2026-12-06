@@ -5,6 +5,7 @@
 # Checks:
 #   OPENED     every changed file in the agent's scope is on the `Opened:` line, read whole or in ranges.
 #              A file of 400 lines or fewer: whole, or ranges covering every added line and 75% of the file.
+#              A path with no ranges counts as read whole, unless its entry says diff or grep only.
 #              A longer file: ranges covering every added line. Entries that only name a diff or a grep do not count.
 #   STANDARDS  every repo standard that standards.txt lists for the agent's passes is on `Standards read:`
 #              (an entry that says it was not opened does not count).
@@ -81,6 +82,7 @@ while IFS= read -r p; do
     {
       e = $0; i = index(e, b)
       if (i == 0) next
+      listed = 1
       # the next file name on the same entry ends this file'"'"'s part
       rest = substr(e, i + length(b))
       if (match(rest, /[A-Za-z0-9_.-]+\.(ts|html)/)) rest = substr(rest, 1, RSTART - 1)
@@ -97,7 +99,8 @@ while IFS= read -r p; do
     }
     END {
       if (whole) { print "OK whole"; exit }
-      if (nr == 0) { print (negated ? "NO diff or grep only" : "NO not on the Opened line"); exit }
+      # A path listed with no ranges and no "diff/grep only" note is a whole read: the prompts ask for `Opened: <every head/<path> you read whole>`.
+      if (nr == 0) { print (negated ? "NO diff or grep only" : listed ? "OK whole" : "NO not on the Opened line"); exit }
       miss = ""; cnt = 0
       for (k = 1; k <= na; k++) { ok = 0; for (j = 1; j <= nr; j++) if (add[k] >= lo[j] && add[k] <= hi[j]) ok = 1; if (!ok) { cnt++; if (cnt <= 4) miss = miss (miss ? "," : "") add[k] } }
       for (x = 1; x <= n; x++) for (j = 1; j <= nr; j++) if (x >= lo[j] && x <= hi[j]) { cov++; break }
