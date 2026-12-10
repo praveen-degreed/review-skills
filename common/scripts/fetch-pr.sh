@@ -86,7 +86,7 @@ else
   echo "$dir"
 
   printf '%s %s\n' "$repo" "$pr" >"$dir/pr-ref.txt"   # lets lint-review.sh warn when the PR head moved after this fetch
-  gh pr view "$pr" --repo "$repo" --json title,body,additions,deletions,changedFiles,headRefName,headRefOid,baseRefName >"$dir/meta.json" || die "cannot read PR $repo#$pr"
+  gh pr view "$pr" --repo "$repo" --json title,body,additions,deletions,changedFiles,headRefName,headRefOid,baseRefName,author,commits >"$dir/meta.json" || die "cannot read PR $repo#$pr"
   gh pr diff "$pr" --repo "$repo" >"$dir/pr.diff" || die "cannot fetch diff"
   gh pr diff "$pr" --repo "$repo" --name-only >"$dir/files.txt" || die "cannot fetch file list"
   write_stats "$dir"

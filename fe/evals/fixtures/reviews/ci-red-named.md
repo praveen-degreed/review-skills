@@ -17,3 +17,6 @@
 **Not verified:** none
 
 **Review result:** Changes requested
+
+---
+🤖 AI-assisted review (review-prs skill). Findings were checked against the PR head.

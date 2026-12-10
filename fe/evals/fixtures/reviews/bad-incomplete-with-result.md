@@ -17,3 +17,6 @@
 **Not verified:** unit-01 to unit-08 not completed (agents not run).
 
 **Review result:** Approved
+
+---
+🤖 AI-assisted review (review-prs skill). Findings were checked against the PR head.

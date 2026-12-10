@@ -20,7 +20,10 @@ if [ "$n" -le 3 ]; then size=small; elif [ "$n" -le 10 ]; then size=medium; else
 
 is_test()   { case $1 in */tests/*|tests/*|*/test_*.py|test_*.py|*_test.py|*conftest.py) return 0 ;; esac; return 1; }
 is_doc()    { case $1 in *.md|*.rst|*.txt|docs/*|*/docs/*|*.puml|*.png|*.svg) return 0 ;; esac; return 1; }
-is_config() { case $1 in *.yaml|*.yml|*.json|*.toml|*.ini|*.cfg|Dockerfile|*Dockerfile|Makefile|.github/*|devops/*|*.env.example) return 0 ;; esac; return 1; }
+# .github/, devops/ and Dockerfiles are not "config": they define the merge gate and the deploy, so they count as code
+# and raise the tier through the security hint below (they used to lower it as config-only).
+is_gate()   { case $1 in .github/*|*/.github/*|devops/*|*/devops/*|Dockerfile|*Dockerfile|*/CODEOWNERS|CODEOWNERS) return 0 ;; esac; return 1; }
+is_config() { is_gate "$1" && return 1; case $1 in *.yaml|*.yml|*.json|*.toml|*.ini|*.cfg|Makefile|*.env.example) return 0 ;; esac; return 1; }
 
 code=0 tests=0 docs=0 cfg=0
 while IFS= read -r f; do
@@ -41,6 +44,7 @@ path_has() { grep -E -i -q "$1" "$files"; }
 diff_has() { grep -E '^\+' "$diff" | grep -E -v '^\+\+\+' | grep -E -i -q "$1"; }
 
 path_has '(^|/)(auth|security|internal_auth|middleware|cookie|identity|permissions?)([^/]*\.py|/)|security_validation|(^|/)settings\.py|(^|/)server\.py' && hint security
+path_has '(^|/)\.github/|(^|/)devops/|Dockerfile|(^|/)CODEOWNERS$' && hint security
 diff_has 'password|secret|token|api[_-]?key|jwt|verify_signature|sanitize|escape\(' && hint security
 path_has '(^|/)(models|protocol|schemas?|request_and_response)[^/]*(\.py|/)|enum' && hint contract
 diff_has '^\+[[:space:]]*class [A-Za-z0-9_]+\((.*BaseModel|.*Enum|.*TypedDict)' && hint contract

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Deterministic PR triage: changed paths in, review plan out. No model. Fails open to FULL.
-# Usage: triage.sh [--json] [--unit] [--additions N] [--deletions N] [--files N] [path ...]   (paths also read from stdin)
+# Usage: triage.sh [--json] --fetch-dir DIR                       (the review: reads DIR/meta.json and DIR/files.txt)
+#        triage.sh [--json] [--unit] [--additions N] [--deletions N] [--files N] [path ...]   (review units and evals; paths also read from stdin)
 set -u
 
 ALL_AGENTS="fe-code-reviewer fe-logic-reviewer fe-test-analyzer fe-simplifier fe-architecture-reviewer fe-impact-analyzer"
@@ -59,7 +60,7 @@ lean_diff() {
 
 plan() {
   local n=0 line status path lp unknown=""
-  local t_template=0 t_component=0 t_service=0 t_model=0 t_routing=0 t_spec=0 t_styles=0 t_config=0 t_shared=0 t_auth=0 t_new=0 code=0
+  local t_template=0 t_component=0 t_service=0 t_model=0 t_routing=0 t_spec=0 t_styles=0 t_config=0 t_shared=0 t_auth=0 t_new=0 t_contract=0 code=0
   while IFS= read -r line; do
     line=${line%$'\r'}
     [ -z "$line" ] && continue
@@ -92,11 +93,23 @@ plan() {
         case $lp in
           */index.ts | index.ts | */public-api.ts | libs/shared/*) t_shared=1 ;;
         esac
+        case $lp in
+          *.constants.ts | *payload* | *protocol* | *attachment*) t_contract=1 ;;
+        esac
         [ "$status" = A ] && t_new=1
         ;;
       *) unknown="$unknown $path" ;;
     esac
   done
+  # What the app sends to another repo (chat server, .NET API, agents) is often decided in a component or a
+  # constants file, not a model file: file types and limits, protocol strings the server forwards to the model.
+  # PR #4949 (attachment types) and #4972 (DENIAL_REASON) changed such contracts with no model file, and impact
+  # was not routed. With --fetch-dir, the changed lines decide too.
+  if [ -n "${FETCH_DIR:-}" ] && [ -f "$FETCH_DIR/pr.diff" ] &&
+    grep -E '^[+-]' "$FETCH_DIR/pr.diff" | grep -E -v '^(\+\+\+|---) ' |
+    grep -E -q 'mediaType|media_type|\[?accept\]?=|MAX_[A-Z_]*(BYTES|FILES|ATTACHMENTS|SIZE|LENGTH)|[Aa]ttachment|FileUIPart|DENIAL_REASON|_REASON *=|toolCallId|dataPart|data-chunk|[Pp]ayload'; then
+    t_contract=1
+  fi
 
   NFILES=${FILES:-$n}
   [ "$n" -eq 0 ] && { full "empty input: no changed files supplied"; return 0; }
@@ -130,6 +143,7 @@ plan() {
   [ $t_auth = 1 ] && add types auth-permissions
   [ $t_new = 1 ] && add types new-files
   [ $t_config = 1 ] && add types config-docs
+  [ $t_contract = 1 ] && add types cross-repo-contract
 
   if [ $code = 1 ]; then
     add agents fe-code-reviewer; add agents fe-architecture-reviewer
@@ -153,6 +167,9 @@ plan() {
     add agents fe-logic-reviewer; add agents fe-impact-analyzer; add passes Security; add passes Quality
   fi
   if [ $t_auth = 1 ]; then
+    add agents fe-logic-reviewer; add agents fe-impact-analyzer; add passes Security
+  fi
+  if [ $t_contract = 1 ]; then
     add agents fe-logic-reviewer; add agents fe-impact-analyzer; add passes Security
   fi
   if [ $t_spec = 1 ]; then add agents fe-test-analyzer; add passes Test; fi
@@ -192,7 +209,7 @@ plan() {
   emit "$mode" "$reason" "$SIZE" "$types" "$agents" "$passes" "$split" "$NFILES" "$loc"
 }
 
-JSON=0 UNIT=0 ADDS="" DELS="" FILES="" SIZE="" NFILES=0 COMBINED_SKIP=""
+JSON=0 UNIT=0 ADDS="" DELS="" FILES="" FETCH_DIR="" SIZE="" NFILES=0 COMBINED_SKIP=""
 paths=""
 while [ $# -gt 0 ]; do
   case $1 in
@@ -201,10 +218,20 @@ while [ $# -gt 0 ]; do
     --additions) ADDS=${2:-}; shift ;;
     --deletions) DELS=${2:-}; shift ;;
     --files) FILES=${2:-}; shift ;;
+    --fetch-dir) FETCH_DIR=${2:-}; shift ;;
     *) paths="$paths$1"$'\n' ;;
   esac
   shift
 done
+
+# The orchestrator passes only the fetch dir: the counts and paths come from fetch-pr.sh's own files, so no
+# hand-copied number or forgotten stdin can send a PR to FULL (every PR on 2026-12-09 failed open that way).
+if [ -n "${FETCH_DIR:-}" ]; then
+  [ -f "$FETCH_DIR/files.txt" ] && [ -f "$FETCH_DIR/meta.json" ] || { full "fetch dir without files.txt or meta.json: $FETCH_DIR"; exit 0; }
+  meta() { jq -r "$1 // empty" "$FETCH_DIR/meta.json" 2>/dev/null; }
+  ADDS=$(meta .additions); DELS=$(meta .deletions); FILES=$(meta .changedFiles)
+  paths=$(cat "$FETCH_DIR/files.txt")
+fi
 
 bad=""
 case $ADDS in *[!0-9]*) bad="invalid --additions" ;; esac

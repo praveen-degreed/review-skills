@@ -90,9 +90,13 @@ For cross-repo / cross-process claims that **cannot be resolved** (e.g. a .NET D
 
 ---
 
+## Who may approve (risk tier)
+
+`scripts/risk-tier.sh <fetch dir> --stack be` writes `risk.txt`. This skill posts `--approve` only when it says `RISK low`. When the criteria below all hold but the risk is `medium` or `high`, post `--comment` with `**Review result:** Ready for human approval`: a person approves, and for `high` that person is the code owner of the path in `WHY`. The skill posts from a person's login, so GitHub counts its approval as human, and a medium or high change would merge with no person reading it. Sources: `research/risk-tagging-prs.md` (OWASP LLM Top 10 2025, Kamei et al. 2013, NIST AI 600-1).
+
 ## APPROVE Criteria
 
-ALL must hold (after the filter):
+ALL must hold (after the filter), AND the risk is low:
 1. No actionable Critical or High findings
 2. FastAPI patterns followed (async, `@tracer.wrap` with correct service/resource, Pydantic models, `session_id` logging)
 3. No OWASP LLM Top 10 violations with a reachable path

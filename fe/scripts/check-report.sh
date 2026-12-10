@@ -13,21 +13,34 @@
 # Scope by agent: fe-test-analyzer -> changed spec files; fe-impact-analyzer and fe-simplifier -> changed non-spec .ts;
 #   the others -> changed non-spec .ts and .html. --files overrides the scope. Deleted files are skipped.
 # Output: `check-report: PASS <agent>` (exit 0), or MISSING lines plus one `FOLLOW-UP:` message to send the agent (exit 2).
+# `check-report.sh <fetch-dir> --required --passes "..."` prints the standards those passes must read (no stdin).
 # Exit 1 on bad usage.
 set -u
 die() { echo "check-report: $*" >&2; exit 1; }
 
 dir=${1:-}; shift || true
 [ -n "$dir" ] && [ -f "$dir/files.txt" ] && [ -f "$dir/pr.diff" ] || die "usage: check-report.sh <fetch-dir> --agent <name> [--passes \"...\"] [--files a,b] < report.txt"
-agent=""; passes=""; files=""
+agent=""; passes=""; files=""; required=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --required) required=1; shift ;;
     --agent) agent=${2:-}; shift 2 ;;
     --passes) passes=${2:-}; shift 2 ;;
     --files) files=${2:-}; shift 2 ;;
     *) die "unknown option: $1" ;;
   esac
 done
+# --required: print the repo standards an agent with these passes must read (one path per line), and exit.
+# The orchestrator puts this list in the brief, so the agent reads them first instead of working the list out.
+std_for_passes() {
+  [ -n "$passes" ] && [ -f "$dir/standards.txt" ] && ! grep -q '^NONE' "$dir/standards.txt" || return 0
+  plist=$(printf '%s' "$passes" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' ' ')
+  grep '^STD ' "$dir/standards.txt" | while IFS= read -r l; do
+    sp=$(printf '%s' "$l" | sed -n 's/.*PASSES: \(.*\) - .*/\1/p' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' ' ')
+    for w in $sp; do case " $plist " in *" $w "*) printf '%s\n' "$l" | awk '{ print $2 }'; break ;; esac; done
+  done
+}
+if [ "$required" = 1 ]; then std_for_passes; exit 0; fi
 [ -n "$agent" ] || die "--agent is required"
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -123,13 +136,7 @@ done <"$tmp/scope"
 
 # ---------------------------------------------------------------- STANDARDS
 if [ -n "$passes" ] && [ -f "$dir/standards.txt" ] && ! grep -q '^NONE' "$dir/standards.txt"; then
-  plist=$(printf '%s' "$passes" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' ' ')
-  grep '^STD ' "$dir/standards.txt" | while IFS= read -r l; do
-    f=$(printf '%s' "$l" | awk '{ print $2 }')
-    sp=$(printf '%s' "$l" | sed -n 's/.*PASSES: \(.*\) - .*/\1/p' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' ' ')
-    hit=0
-    for w in $sp; do case " $plist " in *" $w "*) hit=1 ;; esac; done
-    [ "$hit" = 1 ] || continue
+  std_for_passes | while IFS= read -r f; do
     b=${f##*/}
     ok=$(awk -v b="$b" 'index($0, b) { low = tolower($0); if (low !~ /(did not|didn.t|not) (open|read)|skipped|not opened|summary only|from (the )?standards\.txt/) ok = 1 } END { print ok + 0 }' "$tmp/stds")
     [ "$ok" = 1 ] || echo "$f"

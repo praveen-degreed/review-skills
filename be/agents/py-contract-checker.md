@@ -33,6 +33,7 @@ Search `apps/lxp/src/app/degreed-coach/` and `apps/lxp/src/app/maestro-quiz/` (a
 2. TS interfaces for request bodies and responses: field names, optionality, enum/union values.
 3. SSE event type names and payload field names the frontend reads.
 4. Flag a removed/renamed/retyped field or event that a consumer still reads (High if required or on a main path, else Medium), and a new required request field the frontend does not send.
+5. Limits are a contract too. When the diff changes what the server accepts (file types, size or count of attachments, message length, history length), find the frontend's own check (for the Maestro chat: `libs/lxp/features/dg-maestro/`, e.g. `prompt-input.component.ts` `MAX_FILE_BYTES`, `prompt-input.constants.ts`) and compare. The server being stricter than the UI is Medium: the user is told a file was attached that the model never reads. Also flag a rejection the model sees as a misleading error (for example a too-large file reported as "not a valid base64 data URI") or a skipped item only the model is told about (Medium: the user is never told). Real case 2026-12-10: degreed-assistant reads 3 files of 5 MB; the composer allowed 10 MB and any count.
 
 ## Coordinated deploys
 `gh pr list --repo degreed/<repo> --state open --search "<name> in:file"`: if an open PR on the counterpart changes the same DTO/component, report a Medium "rollout order" finding naming the PR. It is not a blocker.

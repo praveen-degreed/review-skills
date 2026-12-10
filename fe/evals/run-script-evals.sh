@@ -53,6 +53,19 @@ check "lint: bad finding format"                  1 "FAIL R3"                  "
 check "lint: Suggestion-level label"              1 "Suggestion-level"         "$lint" "$rv/bad-format.md"
 check "lint: more than 3 suggestions"             1 "FAIL R6"                  "$lint" "$rv/bad-format.md"
 check "lint: cited lines do not exist"            1 "FAIL R8: BAD"             "$lint" "$rv/bad-wrong-line.md" --fetch-dir "$fx"
+check "lint: questions open with a question"    0 "PASS lint-review"         "$lint" "$rv/good-questions-open.md"
+check "lint: approved with an open question"      1 "FAIL R2: Approved while"  "$lint" "$rv/bad-approved-with-questions.md"
+check "lint: questions open over a failed row"    1 "the result is Changes requested" "$lint" "$rv/bad-questions-with-fail.md"
+check "lint: footer missing"                     1 "FAIL R13"                 "$lint" "$rv/bad-no-footer.md"
+rk=$(mktemp -d); cp -R "$fx"/. "$rk"/; printf 'RISK medium\nWHY  medium: shared state\nAPPROVE human\n' >"$rk/risk.txt"
+rl=$(mktemp -d); cp -R "$fx"/. "$rl"/; printf 'RISK low\nAPPROVE allowed\n' >"$rl/risk.txt"
+check "lint: medium risk, ready for human approval" 0 "PASS lint-review"       "$lint" "$rv/risk-ready.md" --fetch-dir "$rk"
+check "lint: medium risk must not be approved"    1 "FAIL R14: Approved, but risk is medium" "$lint" "$rv/risk-approved.md" --fetch-dir "$rk"
+check "lint: low risk may be approved"            0 "PASS lint-review"         "$lint" "$rv/risk-approved.md" --fetch-dir "$rl"
+check "lint: low risk is not ready-for-human"     1 "FAIL R14: Ready for human approval, but risk.txt says low" "$lint" "$rv/risk-ready.md" --fetch-dir "$rl"
+check "lint: risk line missing"                   1 "no **Risk:** line"        "$lint" "$rv/risk-no-line.md" --fetch-dir "$rk"
+check "lint: ready for human with a failed row"   1 "the result is Changes requested" "$lint" "$rv/bad-questions-with-fail.md"
+rm -rf "$rk" "$rl"
 check "lint: missing file"                        2 "usage"                    "$lint" "$rv/none.md"
 
 # review-scan.sh: seeded fixture (a copy is turned into a git checkout so git grep works)
@@ -197,6 +210,9 @@ cr="$here/../scripts/check-report.sh"
 crf="$here/fixtures/check-report/fetch"
 crr="$here/fixtures/check-report/reports"
 crun() { "$cr" "$crf" --agent "$1" --passes "$2" <"$crr/$3"; }
+check "report: --required lists the standards for the passes" 0 "standards/angular.md" "$cr" "$crf" --required --passes "Quality"
+check "report: --required skips other passes' standards"     0 "standards/testing.md" "$cr" "$crf" --required --passes "Test"
+if [ -n "$("$cr" "$crf" --required --passes "A11y")" ]; then echo "FAIL report: --required printed standards for a pass with none"; fail=1; else echo "PASS report: --required prints nothing for a pass with no standard"; fi
 check "report: whole and covering ranges pass"          0 "check-report: PASS fe-code-reviewer" crun fe-code-reviewer "Quality" good.txt
 check "report: bare paths count as read whole"         0 "check-report: PASS fe-code-reviewer" crun fe-code-reviewer "Quality" bare-paths.txt
 check "report: a diff-only entry is not opened"         2 "MISSING-FILE app/big.service.ts (450 lines): diff or grep only" crun fe-code-reviewer "Quality" diff-only.txt
@@ -231,5 +247,25 @@ check "local: no changes is an error"           1 "no changes against feat" sh -
 check "local: unknown base is an error"         1 "unknown base: nope" sh -c "cd \"$lr\" && \"$fetch\" --local nope"
 check "local: outside git is an error"          1 "inside a git checkout" sh -c "cd / && \"$fetch\" --local"
 rm -rf "$lr"
+
+# triage.sh --fetch-dir reads the counts and paths itself (the orchestrator used to pipe them and often did not)
+triage="$here/../scripts/triage.sh"
+td=$(mktemp -d)
+printf '%s\n' libs/a/src/card.component.ts libs/a/src/card.component.html libs/a/src/card.component.spec.ts >"$td/files.txt"
+printf '{"additions":250,"deletions":10,"changedFiles":3}\n' >"$td/meta.json"
+check "triage: fetch dir gives a plan, not FULL"  0 "PLAN: typical PR"         "$triage" --fetch-dir "$td"
+check "triage: fetch dir reads the counts"        0 "(3 files, ~250 LOC)"      "$triage" --fetch-dir "$td"
+check "triage: plain component change routes no impact" 0 "fe-code-reviewer"   "$triage" --fetch-dir "$td"
+if "$triage" --fetch-dir "$td" | grep -q "^Agents:.*fe-impact-analyzer"; then echo "FAIL triage: plain component routed impact"; fail=1; else echo "PASS triage: plain component does not route impact"; fi
+printf 'diff --git a/libs/a/src/card.component.ts b/libs/a/src/card.component.ts\n+const MAX_ATTACHMENTS = 3;\n' >"$td/pr.diff"
+check "triage: attachment limit in the diff routes impact (PR 4949)" 0 "fe-impact-analyzer" "$triage" --fetch-dir "$td"
+printf 'diff --git a/libs/a/src/card.component.ts b/libs/a/src/card.component.ts\n-const DENIAL_REASON = "a";\n+const DENIAL_REASON = "b";\n' >"$td/pr.diff"
+check "triage: protocol constant in the diff routes impact (PR 4972)" 0 "cross-repo-contract" "$triage" --fetch-dir "$td"
+rm "$td/pr.diff"
+printf '%s\n' libs/a/src/prompt-input.constants.ts >>"$td/files.txt"
+check "triage: a constants file routes impact"      0 "fe-impact-analyzer"      "$triage" --fetch-dir "$td"
+rm "$td/meta.json"
+check "triage: fetch dir without meta fails open" 0 "FULL: all agents"         "$triage" --fetch-dir "$td"
+rm -rf "$td"
 
 exit $fail

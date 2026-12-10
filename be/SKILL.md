@@ -36,9 +36,10 @@ gh pr view <number_or_url> --json url,state,isDraft,author,reviews
 **Pre-flight skip conditions** (stop early, do not spawn agents) — report why and exit, ending your final answer with the single line `DEX_VERDICT: skip` (no review was done; the harness uses it to tell a deliberate stop from a shortcut):
 - PR is `CLOSED` or `MERGED`
 - PR is a **draft** (unless the user explicitly asks to review a draft)
-- PR author is a bot (dependabot, renovate)
 - This skill already posted a review on the current HEAD SHA (avoid duplicate reviews)
 - PR head is an **untrusted fork** — review the diff but NEVER run with write credentials or auto-post
+
+**A bot author is not a skip reason.** On 2026-12 this skill skipped four Dependabot PRs, one of them a PyJWT bump that also had a person's commit. For a bot PR, run `fetch-pr.sh` and `risk-tier.sh` (Phase 1) first, before anything else: they cost no model. `RISK low` (for example a test-only patch bump): say so and stop with `DEX_VERDICT: skip`. `medium` or `high`: review it. The brief to `py-impact-analyzer` asks for the library's breaking changes between the two versions (its changelog or release notes) and every call site of that library in this repo (for PyJWT: the middleware that decodes tokens).
 
 **ALWAYS pin to the live PR head SHA — never trust an existing local checkout (it goes stale while the PR keeps moving):**
 
@@ -76,6 +77,7 @@ Fetch the PR ONCE with the scripts (no model, read-only) and let every agent rea
 ~/.claude/skills/review-prs-be/scripts/fetch-pr.sh <number> --repo <owner/repo> --worktree <worktree path>   # prints the fetch dir; holds pr.diff, files.txt, stats.txt, meta.json, checks.txt, head/<changed files>
 ~/.claude/skills/review-prs-be/scripts/digest.sh <fetch dir> --root <worktree path>   # ONCE, no model: digest.txt (per changed file: the symbols the diff touches and who uses each) and diffs/<file>.diff (one diff per file); agents read these instead of searching and re-reading the whole diff
 ~/.claude/skills/review-prs-be/scripts/triage.sh <fetch dir>         # SIZE, KIND, HINTS, TIER, BASELINE (deterministic first look; the CHANGE_BRIEF `risks:` refines it)
+~/.claude/skills/review-prs-be/scripts/risk-tier.sh <fetch dir> --stack be   # RISK high|medium|low, WHY, APPROVE allowed|human; also writes <fetch dir>/risk.txt. Decides WHO may approve, not how deep the review is
 ~/.claude/skills/review-prs-be/scripts/ci-failures.sh <fetch dir>    # only when checks.txt is not empty: WHY CI failed (pytest/ruff), so a review never says "CI red" without a cause
 ```
 
@@ -206,13 +208,18 @@ Run `py-judge` (opus, medium effort) once over all findings that survived Phase 
 ### Phase 5 — Compose & Post
 
 1. Format `CONFIRMED` findings into the 18-category template (`references/review-template.md`). Add a footer: the change brief sources (ticket key or unavailable), models used per agent, agent count and escalations, and `verified against Degreed@<sha7>, fe-workspace@<sha7>` from `CONTRACT_REFS`.
-2. Apply APPROVE / REQUEST CHANGES criteria (`references/decision-rules.md`).
-3. **Post automatically; do not ask for confirmation.** The request to review the PR is the authorization. Only the Safety Guardrail below limits what is posted: a complete review on a trusted (non-fork) PR is posted with its APPROVE / REQUEST CHANGES decision; anything else is surfaced as described there.
+2. Apply APPROVE / REQUEST CHANGES criteria (`references/decision-rules.md`), then the **risk rule**: this skill approves only when `risk.txt` says `RISK low`. On `medium` or `high`, a review that would otherwise approve is posted with `--comment` and ends `**Review result:** Ready for human approval`, naming who should approve (for `high`, the code owner of the path in `WHY`). The reason: the skill posts from a person's login, so GitHub counts its approval as that person's. Put the `RISK` and `WHY` lines at the top of the review as `**Risk:**`. You may raise the tier with a reason from the CHANGE_BRIEF `risks:` (for example `llm-behavior` or `tenancy` the script did not see). Never lower it.
+3. **Post automatically; do not ask for confirmation.** The request to review the PR is the authorization. Only the Safety Guardrail below limits what is posted: a complete review on a trusted (non-fork) PR is posted with its APPROVE (low risk only) / READY FOR HUMAN APPROVAL / REQUEST CHANGES decision; anything else is surfaced as described there.
 4. Post:
 
 ```bash
 # APPROVE
 gh pr review $PR_NUMBER --approve --body "$(cat <<'EOF'
+<formatted review>
+EOF
+)"
+# READY FOR HUMAN APPROVAL (clean review, risk medium or high)
+gh pr review $PR_NUMBER --comment --body "$(cat <<'EOF'
 <formatted review>
 EOF
 )"

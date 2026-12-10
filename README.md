@@ -28,6 +28,7 @@ The installer **copies** the shared scripts into each skill's own folder (`~/.cl
 
 ## Changing the skills (contributing)
 - A fix to a shared step goes in `common/scripts` once and reaches both skills on the next install.
+- `common/scripts/risk-tier.sh <fetch dir> --stack fe|be|net` rates every PR high, medium or low from paths, diff lines, dependencies and size (no model; rules and sources in `research/risk-tagging-prs.md` of the workspace). All three skills approve only `low`; a clean `medium` or `high` review is posted as a comment ending `Ready for human approval`, because the skills post from a person's login. Evals: `common/evals/run-risk-evals.sh`.
 - Rules that differ by language stay in `fe/` or `be/`. `triage.sh` is per skill on purpose (different file types and risks).
 - After changing scripts, run `fe/evals/run-script-evals.sh`. Dex (the Slack reviewer bot) has its own permission check, `tests/check_permissions.py` in the Dex repo, to run after a script is added or renamed.
 - Agents must never post to GitHub; only the orchestrating skill does, with `gh pr review --body-file`.
