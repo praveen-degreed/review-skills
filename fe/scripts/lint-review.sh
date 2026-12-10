@@ -6,8 +6,9 @@
 # (scripts/verify-citations.sh).
 #
 # FAIL = fix before posting. WARN = judge it. Exit 1 on any FAIL.
-#   R1  exactly one "**Review result:** Approved|Changes requested", unless the review is incomplete (R5)
-#   R2  the result agrees with the Scoreboard: Approved only with no 🔴 Fail; Changes requested only with one
+#   R1  exactly one "**Review result:** Approved|Changes requested|Questions open", unless the review is incomplete (R5)
+#   R2  the result agrees with the Scoreboard: Approved only with no 🔴 Fail; Changes requested only with one;
+#       Questions open only with a non-empty "### Questions before merge" section, and that section only with it
 #   R3  every finding is "- `path:line` - **Sev** - Rule - text" (Suggestion belongs in Suggestions)
 #   R4  no finding admits an unverified line ("not re-opened", "diff offset", "as the agents reported")
 #   R5  an incomplete review (Not verified says "not completed") carries no result line
@@ -21,6 +22,9 @@
 #   R12 (--fetch-dir, WARN) the PR head moved since fetch-pr.sh ran: the findings may describe fixed or changed
 #       code; re-run the scan on the new head and re-check every finding that cites a changed file
 #       (skipped without gh, without pr-ref.txt/meta.json, or with LINT_NO_HEAD_CHECK=1)
+#   R13 the footer "(review-prs skill)" is present: the next run tells the skill's reviews from a person's by it
+#   R14 (--fetch-dir, when risk.txt exists) Approved only when RISK is low; Ready for human approval only when it is
+#       medium or high (a raised tier is written to risk.txt); the review has a **Risk:** line
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 # installed: next to this script; in a clone of review-skills: common/scripts
@@ -63,14 +67,29 @@ else
   else
     result=$(printf '%s' "$results" | sed -E 's/^\*\*Review result:\*\* *//; s/[[:space:]]+$//')
     case $result in
-      Approved | "Changes requested") ;;
-      *) fail R1 "Review result must be exactly Approved or Changes requested, got: $result" ;;
+      Approved | "Changes requested" | "Questions open" | "Ready for human approval") ;;
+      *) fail R1 "Review result must be exactly Approved, Changes requested, Questions open or Ready for human approval, got: $result" ;;
     esac
     nfail=$(grep -c '^| .*🔴 Fail' "$file" || true)
+    nq=$(awk '/^### Questions before merge/ { on = 1; next } /^### / || /^\*\*/ || /^<details>/ { on = 0 } on && /^(- |[0-9]+\. )/' "$file" | grep -c . || true)
+    [ "$result" = "Questions open" ] && [ "$nfail" -gt 0 ] && fail R2 "Questions open but the Scoreboard has $nfail 🔴 Fail row(s): the result is Changes requested"
+    [ "$result" = "Questions open" ] && [ "$nq" = 0 ] && fail R2 "Questions open but there is no question under ### Questions before merge"
+    [ "$result" = Approved ] && [ "$nq" -gt 0 ] && fail R2 "Approved while ### Questions before merge lists $nq question(s): post Questions open (--comment)"
     [ "$result" = Approved ] && [ "$nfail" -gt 0 ] && fail R2 "Approved but the Scoreboard has $nfail 🔴 Fail row(s)"
     [ "$result" = "Changes requested" ] && [ "$nfail" = 0 ] && fail R2 "Changes requested but no Scoreboard row is 🔴 Fail"
+    [ "$result" = "Ready for human approval" ] && [ "$nfail" -gt 0 ] && fail R2 "Ready for human approval but the Scoreboard has $nfail 🔴 Fail row(s): the result is Changes requested"
+    [ "$result" = "Ready for human approval" ] && [ "$nq" -gt 0 ] && fail R2 "Ready for human approval while questions are open: the result is Questions open"
+    risk=""; [ -n "$fetch" ] && [ -f "$fetch/risk.txt" ] && risk=$(sed -n 's/^RISK //p' "$fetch/risk.txt" | head -1)
+    if [ -n "$risk" ]; then
+      grep -q '^\*\*Risk:\*\*' "$file" || fail R14 "risk.txt says $risk but the review has no **Risk:** line"
+      [ "$result" = Approved ] && [ "$risk" != low ] && fail R14 "Approved, but risk is $risk: this skill approves only low risk; post Ready for human approval (--comment)"
+      [ "$result" = "Ready for human approval" ] && [ "$risk" = low ] && fail R14 "Ready for human approval, but risk.txt says low: post Approved, or write the raised tier and its reason to risk.txt"
+    fi
   fi
 fi
+
+# R13
+grep -qF '(review-prs skill)' "$file" || fail R13 "footer missing: end with the template's '🤖 AI-assisted review (review-prs skill)...' line, so later runs can tell this review from a person's"
 
 # R3: top-level bullets under Things to address
 n=0

@@ -23,3 +23,6 @@
 **Not verified:** Jest, lint and tsc were not run.
 
 **Review result:** Changes requested
+
+---
+🤖 AI-assisted review (review-prs skill). Findings were checked against the PR head.

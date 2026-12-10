@@ -33,6 +33,9 @@ FLAG: Uploaded file content injected into prompt without content scanning
 FLAG: RAG chunks placed in system role (should be user/context role with delimiters)
 FLAG: No boundary markers (<context>...</context>) around retrieved content
 
+### Client text replacing a server instruction
+FLAG (High, LLM01): a string from the client (a denial reason, a tool answer, a "reason"/"message"/"note" field) REPLACES a server-owned instruction to the model, e.g. `reason or DEFAULT_MESSAGE`, `decision.reason ?? DeniedReason`. The server's instruction ("do not ask again", scope, safety) then holds only while the client keeps sending the right text: a front-end copy change, or any caller, removes it. Fix: always send the server's instruction, and add the client text to it as quoted user content (or drop it). Real case 2026-12-10: fe-workspace PR #4972 changed `DENIAL_REASON`, and degreed-assistant `agent_pause.py` `denial_reason` passed it to the model in place of "Do not ask again for the same action".
+
 ### Conversation History
 FLAG: Previous messages replayed into prompt without validation
 FLAG: No limit on conversation history size sent to LLM

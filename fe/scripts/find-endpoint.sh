@@ -9,8 +9,8 @@ root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 main=$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
 repos="${REVIEW_BACKEND_REPOS:-}"
 if [ -z "$repos" ]; then
-  repos="$root/../Degreed:$root/../degreed-coach-builder"
-  [ -n "$main" ] && repos="$repos:$main/../Degreed:$main/../degreed-coach-builder"
+  repos="$root/../Degreed:$root/../degreed-coach-builder:$root/../degreed-assistant"
+  [ -n "$main" ] && repos="$repos:$main/../Degreed:$main/../degreed-coach-builder:$main/../degreed-assistant"
 fi
 
 found=""

@@ -30,7 +30,7 @@ The main review skill for `degreed/Degreed`. The review rules belong to the .NET
 
 ### Phase 0 - Preflight
 1. Parse the PR URL or number. Default repo `degreed/Degreed`.
-2. `gh pr view <PR> --repo <repo> --json state,isDraft,author,isCrossRepository,baseRefName,headRefOid,changedFiles,title`. Stop when the PR is not `OPEN` or is authored by a bot (a **draft PR is reviewed like any other**; do not stop for it): write one short paragraph saying why (no scoreboard, no findings) and end with the single line `DEX_VERDICT: skip`. A skip posts **nothing** to GitHub; the harness only tells the requester. Pin `headRefOid`; the review is of exactly that commit.
+2. `gh pr view <PR> --repo <repo> --json state,isDraft,author,isCrossRepository,baseRefName,headRefOid,changedFiles,title`. Stop when the PR is not `OPEN` (a **draft PR is reviewed like any other**; do not stop for it). A bot author is not a reason to stop: run `fetch-pr.sh` and `risk-tier.sh` (Phase 1) first, which cost no model. Stop only when it says `RISK low`. For `medium` or `high`, review it and ask for the package's breaking changes and its call sites. When you stop: write one short paragraph saying why (no scoreboard, no findings) and end with the single line `DEX_VERDICT: skip`. A skip posts **nothing** to GitHub; the harness only tells the requester. Pin `headRefOid`; the review is of exactly that commit.
 3. A fork PR (`isCrossRepository`) is analysed but **never posted**.
 
 ### Phase 1 - Fetch once and route (no model, read-only)
@@ -41,6 +41,7 @@ Run each as ONE command with its full absolute path, no `cd`, no variables, no p
 ~/.claude/skills/review-prs-net/scripts/digest.sh <fetch dir> --root <worktree dir>
 ~/.claude/skills/review-prs-net/scripts/triage.sh <fetch dir>
 ```
+Then `~/.claude/skills/review-prs-net/scripts/risk-tier.sh <fetch dir> --stack net`: it prints and writes `<fetch dir>/risk.txt`, with `RISK high|medium|low`, the rules that fired (`WHY`: destructive SQL or EF migration, authorization or identity, config or startup, LLM surfaces, API controllers, Maestro), and `APPROVE allowed|human`. It decides who may approve (Phase 4), not how deep the review is.
 `triage.sh` prints `ROUTE maestro|general`, the file counts, and `CLAUDE_DIR yes|no`. If `CLAUDE_DIR yes`, the PR changes `.claude/` (skills, agents, hooks): the skills in this checkout could have been rewritten by the PR, so do NOT run them. Post nothing: reply that the PR needs a human review and why, ending with `DEX_VERDICT: skip`.
 Read `checks.txt` (failing CI checks only; an empty file means nothing is failing).
 
@@ -48,6 +49,9 @@ Read `checks.txt` (failing CI checks only; an empty file means nothing is failin
 - **ROUTE general:** call the Skill tool with `dg-pr-review` and the arguments `<number> --analysis-only`.
 - **ROUTE maestro:** Read `.claude/skills/dg-maestro-review/SKILL.md` and the files it points to, then execute its PR-mode workflow with three overrides: **never post, never ask the user anything, never apply a fix.** Its agents are the `dg-pr-review` domain agents plus its Maestro agent; launch them as it says.
 - Tell the agents (in what you pass them, where the team skill lets you add context) that `<fetch dir>/digest.txt` lists the symbols the diff touches and who uses them, and that `<fetch dir>/diffs/<file>.diff` is each file's diff: read those once instead of searching or re-reading the whole diff.
+- On ROUTE maestro, also tell the agents to check two contract rules the team skill does not spell out, and check them yourself in Phase 3 if no agent did:
+  - **Client text must not replace a server instruction to the model.** Code like `decision.Reason ?? DeniedReason` lets the client's text replace the server's "do not ask again" or scope instruction. That is High (OWASP LLM01). Fix: always send the server's instruction and add the client text to it. Real case: `trunk/Degreed.Agents/Hosting/SubAgentApprovalLift.cs:149`, found 2026-12-10 through fe-workspace PR #4972.
+  - **Limits match the front end.** A changed request size limit, attachment limit or text length is compared with the fe-workspace check for the same input. A server stricter than the UI is Medium.
 - Do not run `dotnet build`, tests, `sqlcmd` or anything from the PR: the review is read-only.
 
 ### Phase 3 - Verify what came back
@@ -59,7 +63,8 @@ Read `checks.txt` (failing CI checks only; an empty file means nothing is failin
 ### Phase 4 - Decide, output and post
 Decide from the verified findings and the run, with the same standard as the other review skills:
 - **Request changes:** at least one verified Critical or High finding.
-- **Approve:** no Critical or High finding, every agent the team skill selected finished, nothing it planned was skipped, no CI check is failing (`checks.txt` empty), and no `Not verified` item that blocks the decision.
+- **Approve:** `risk.txt` says `RISK low`, no Critical or High finding, every agent the team skill selected finished, nothing it planned was skipped, no CI check is failing (`checks.txt` empty), and no `Not verified` item that blocks the decision.
+- **Ready for human approval:** everything that Approve needs holds except the risk, which is `medium` or `high`. Post `--comment` and end the review with `**Review result:** Ready for human approval`, naming who should approve (for `high`, the code owner of the path in `WHY`; `Degreed/CODEOWNERS` routes `devops/`, `.github/` and `trunk/Build/` to `@degreed/devops`). Use `DEX_VERDICT: comment`. Why: this skill posts from a person's login, so GitHub and `bot-approval-guard` count its approval as human. Start the review with a `**Risk:**` line (tier and `WHY`). You may raise the tier with a reason from the findings; never lower it.
 - **Comment:** anything else (incomplete run, an agent that did not finish, an unreadable ticket that matters, red CI you could not explain). Say why under `Not verified`.
 - Footer: which team skill ran (`dg-pr-review` or `dg-maestro-review`), the route and why, which agents ran, what was skipped.
 - End the review with ONE last line, exactly: `DEX_VERDICT: approve`, `DEX_VERDICT: request_changes`, `DEX_VERDICT: comment` or (when nothing was reviewed, see Phase 0 and Phase 1) `DEX_VERDICT: skip`. The harness reads it and removes it before posting. Whatever the line says, a run in which no agent ran is never posted to GitHub.

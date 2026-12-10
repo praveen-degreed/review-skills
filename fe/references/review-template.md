@@ -8,7 +8,7 @@ gh pr review <PR_NUMBER> --repo <OWNER/REPO> --request-changes --body-file <file
 gh pr review <PR_NUMBER> --repo <OWNER/REPO> --comment --body-file <file>
 ```
 
-`--comment` only for an incomplete review (no result line).
+`--comment` for `Questions open` and `Ready for human approval`, and for an incomplete review (no result line).
 
 ## Finding format
 
@@ -30,6 +30,7 @@ A finding that repeats across files is ONE bullet with up to 5 backticked cites 
 ```markdown
 ## Review Summary
 
+**Risk:** <high|medium|low> - <the WHY lines from risk.txt, joined with "; "> | Approve: <skill (low) | a person (medium) | the code owner of <path> (high)>
 **Triage plan:** Size <class> | Agents run: <list> | Not run: <list> | Passes: <list>
 **Review units:** [chunked PRs only: N units - `unit-01` files/+adds, ...; cross-unit pass run / skipped]
 **CI:** green / red - [failing checks and the cause from ci-failures.txt: the failing spec and assertion, or "cause not readable here"]
@@ -50,6 +51,10 @@ Critical/High first, then Medium/Low, grouped by category. Architecture & Qualit
 
 **Before merge:** [only if the PR body says it must be held/paired with another change]
 
+### Questions before merge
+[Only when an answer decides whether the change is correct. Numbered, one line each, naming who can answer (author, product, backend owner). Omit the section when there are none.]
+1. ...
+
 ### Suggestions (max 3)
 - `file:line` - [suggestion]
 
@@ -66,7 +71,7 @@ Critical/High first, then Medium/Low, grouped by category. Architecture & Qualit
 
 **Not verified:** [unavailable checks, areas not completed, or "none"]
 
-**Review result:** Approved | Changes requested
+**Review result:** Approved | Changes requested | Questions open | Ready for human approval
 
 ---
 🤖 AI-assisted review (review-prs skill). Findings were checked against the PR head.
