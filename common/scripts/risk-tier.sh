@@ -5,7 +5,7 @@
 # Prints:
 #   RISK <high|medium|low>
 #   WHY  <tier>: <rule> (<first matching path or line>)        one line per rule that fired, highest first
-#   APPROVE <allowed|human>                                   allowed only for low
+#   APPROVE <allowed|human>                                   allowed for low and medium
 # The same lines are written to <fetch-dir>/risk.txt, where lint-review.sh and the posting step read them.
 #
 # The tier is the highest of: (a) path and diff rules for the stack, (b) dependency rules, (c) bumps.
@@ -165,5 +165,6 @@ fi
   else
     echo "WHY  low: no risky path, diff or dependency rule fired, and no bump applied"
   fi
-  [ "$tier" = low ] && echo "APPROVE allowed" || echo "APPROVE human"
+  # fe: this skill may approve medium (owner decision 2026-12-14); be and net stay low only.
+  if [ "$tier" = low ] || { [ "$stack" = fe ] && [ "$tier" = medium ]; }; then echo "APPROVE allowed"; else echo "APPROVE human"; fi
 } | tee "$dir/risk.txt"
