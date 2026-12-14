@@ -23,8 +23,8 @@
 #       code; re-run the scan on the new head and re-check every finding that cites a changed file
 #       (skipped without gh, without pr-ref.txt/meta.json, or with LINT_NO_HEAD_CHECK=1)
 #   R13 the footer "(review-prs skill)" is present: the next run tells the skill's reviews from a person's by it
-#   R14 (--fetch-dir, when risk.txt exists) Approved only when RISK is low; Ready for human approval only when it is
-#       medium or high (a raised tier is written to risk.txt); the review has a **Risk:** line
+#   R14 (--fetch-dir, when risk.txt exists) Approved only when RISK is low or medium; Ready for human approval only when it is
+#       high (a raised tier is written to risk.txt); the review has a **Risk:** line
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 # installed: next to this script; in a clone of review-skills: common/scripts
@@ -82,8 +82,8 @@ else
     risk=""; [ -n "$fetch" ] && [ -f "$fetch/risk.txt" ] && risk=$(sed -n 's/^RISK //p' "$fetch/risk.txt" | head -1)
     if [ -n "$risk" ]; then
       grep -q '^\*\*Risk:\*\*' "$file" || fail R14 "risk.txt says $risk but the review has no **Risk:** line"
-      [ "$result" = Approved ] && [ "$risk" != low ] && fail R14 "Approved, but risk is $risk: this skill approves only low risk; post Ready for human approval (--comment)"
-      [ "$result" = "Ready for human approval" ] && [ "$risk" = low ] && fail R14 "Ready for human approval, but risk.txt says low: post Approved, or write the raised tier and its reason to risk.txt"
+      [ "$result" = Approved ] && [ "$risk" != low ] && [ "$risk" != medium ] && fail R14 "Approved, but risk is $risk: this skill approves only low and medium risk; post Ready for human approval (--comment)"
+      [ "$result" = "Ready for human approval" ] && [ "$risk" != high ] && fail R14 "Ready for human approval, but risk.txt says $risk: post Approved, or write the raised tier and its reason to risk.txt"
     fi
   fi
 fi

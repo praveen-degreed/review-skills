@@ -50,6 +50,8 @@ d=$(mk fe-nospec "$M" <<'EOF'
 +  protected readonly label = computed(() => this.title());
 EOF
 ); check "fe: production code without a test change is medium" fe "$d" medium "no test change"
+check "fe: medium may be approved" fe "$d" medium "APPROVE allowed"
+check "be: medium needs a person" be "$d" medium "APPROVE human"
 
 d=$(mk fe-fix '{"title":"fix(lxp): wrap long words","additions":10,"deletions":1,"changedFiles":2}' <<'EOF'
 @@ libs/a/src/card.component.html
@@ -96,6 +98,7 @@ d=$(mk fe-gate "$M" <<'EOF'
 +      - run: npm test
 EOF
 ); check "fe: .github is high (it defines the gate)" fe "$d" high "gate or deploy"
+check "fe: high needs a person" fe "$d" high "APPROVE human"
 
 d=$(mk fe-docs "$M" <<'EOF'
 @@ docs/readme.md

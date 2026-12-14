@@ -30,7 +30,7 @@ A finding that repeats across files is ONE bullet with up to 5 backticked cites 
 ```markdown
 ## Review Summary
 
-**Risk:** <high|medium|low> - <the WHY lines from risk.txt, joined with "; "> | Approve: <skill (low) | a person (medium) | the code owner of <path> (high)>
+**Risk:** <high|medium|low> - <the WHY lines from risk.txt, joined with "; "> | Approve: <skill (low, medium) | the code owner of <path> (high)>
 **Triage plan:** Size <class> | Agents run: <list> | Not run: <list> | Passes: <list>
 **Review units:** [chunked PRs only: N units - `unit-01` files/+adds, ...; cross-unit pass run / skipped]
 **CI:** green / red - [failing checks and the cause from ci-failures.txt: the failing spec and assertion, or "cause not readable here"]
