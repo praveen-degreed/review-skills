@@ -43,6 +43,8 @@ Every finding is re-derived from source by an independent validation sub-agent (
 
 **Hard cutoff:** drop confidence **< 8** (standard mode), **< 7** (deep mode). Drop `FALSE_POSITIVE` and `OUT_OF_SCOPE` regardless of confidence.
 
+**Exception: pre-existing code the PR relies on or exposes.** An `OUT_OF_SCOPE` finding whose only reason is "pre-existing" is NOT dropped when the PR now depends on that code or makes it reachable more often (for example a "keep the best attempt" path that relies on an attempt-ranking function the diff does not touch). Move it to the review's "Related issues found" section with file:line and evidence. It never counts toward the verdict. Findings that are `OUT_OF_SCOPE` because of a precedent, or unrelated to what the PR relies on, are still dropped.
+
 ---
 
 ## 2. Severity is Threat-Model-Relative (±1 levers)

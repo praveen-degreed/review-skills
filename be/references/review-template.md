@@ -117,6 +117,28 @@ Format the review as a GitHub PR comment using this template. Replace placeholde
 
 ---
 
+### Design Recommendation (from `py-design-advisor`; non-blocking, never changes the verdict)
+
+{Post whenever `py-design-advisor` ran; always when the change works around the root cause.}
+
+- **Root cause**: {what goes wrong on base, file:line} — {removes the cause | works around it | partly}
+- **Not covered by this PR**: {paths the cause reaches that the change misses, file:line each | none}
+
+| Option | What changes | Fixes | Leaves | Risk / size | Where |
+|---|---|---|---|---|---|
+| A. {name} | {functions, lines} | {…} | {…} | {…} | {this PR | follow-up} |
+| B. {name} | … | … | … | … | … |
+
+- **Recommendation**: {one option; what goes in this PR, what goes in a follow-up ticket}
+- **References**: {URL: the fact it supports, one per claim. Mark any claim without a primary source `unverified`}
+- **Measure first**: {log line / metric / query to run before deciding; no invented numbers}
+
+### Related issues found (not in this diff)
+
+{Defects in code the PR does not change but relies on or exposes, with file:line and evidence. Reported, not counted as blockers. Omit the section if none.}
+
+---
+
 ### PR Health
 
 - **Scope**: {single-feature | multi-feature | refactor | config | test | docs}

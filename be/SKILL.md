@@ -110,6 +110,8 @@ Compute a score to decide depth automatically (no manual flag needed):
 
 **Score ≥ 7 OR any hard override → run Deep Mode** (`references/deep-mode.md`). Otherwise standard mode. Tell the user which mode was selected and why.
 
+**Check the override against the file list, do not eyeball it.** Match every changed path against the override pattern (for example `git diff --name-only | grep -E 'prompt|sanitiz|auth|translat|session_lock|checkpoint|circuit|breaker'`). Any hit means Deep Mode, and the review header names the matching path. (PR #2120 changed `app/services/translation/*` and still ran in standard mode; `translat` is on this list.) A review that prints `Mode: standard` while the grep has a hit is invalid and must not approve.
+
 ### Phase 1.5 — Review History
 
 ```bash
@@ -141,7 +143,18 @@ Launch the specialized agents IN PARALLEL (Agent tool, background), each with `s
 | `library` (a library or SDK newly or differently used) | `py-docs-conformance` |
 | `tests` (new behavior with no test, or weak tests) | `py-test-analyzer` |
 | `duplication` (new helper that may exist already) | `py-reuse-finder` |
+| `design` (the change works around the root cause, or touches timeouts, retries, cancellation, concurrency, caching or shared state) | `py-design-advisor` (non-blocking; see "Design pass" below) |
 | `style` or no risk beyond the baseline | none extra |
+
+**Always-run rules (they do not depend on the brief listing a risk).** The analyst can miss a risk; these triggers are read from the diff, so a missed risk cannot skip a reviewer:
+- `py-design-advisor` runs when the diff contains `wait_for`, `asyncio.timeout`, `gather`, `create_task`, `Semaphore`, `CancelledError`, a `retry`/`attempt` loop, a `ContextVar`, or a cache read/write, or when the brief's `root_cause` says `works around it`.
+- `py-docs-conformance` runs on the same triggers (retry, batching, cancellation and I/O performance are in its remit).
+- `py-reuse-finder` runs on any code change; `py-test-analyzer` runs when test files change.
+- Before posting, print a line `Required reviewers: <list> | ran: <list>`. If a required reviewer did not run, the review is comment-only, never APPROVE. A reason like "no mapped risk" is not valid for a reviewer in this list.
+
+**Design pass.** `py-design-advisor` is the senior-architect step. It answers "is this the right design?" and returns a `DESIGN_RECOMMENDATION` (root cause, what the change does not cover, at least two alternatives with trade-offs, primary-source references, one recommendation, what to measure first). It never blocks and never changes the verdict. Its output is posted as the "Design recommendation" section (see `references/review-template.md`) whenever it ran; when the root cause is only worked around, the section is always posted, even if the review approves.
+
+**Research hand-off.** The advisor starts from `references/patterns.md` (the repo's agreed patterns) and cites a pattern by name when one applies. If its `unverified` list is not empty, or choosing between options needs measurement or a comparison it could not finish in its turn budget, the review adds one line under the design section: `Deep research recommended: <the exact question>. Run /research <question>`. The review never starts that research itself (it costs tokens and the result is a file the author decides to keep). The result goes to `research/<topic>/README.md` in the repo. Once the team decides, add the outcome to `references/patterns.md` so the next review can name the pattern instead of re-deriving it.
 
 **The orchestrator never reviews the code in place of the agents, whatever the PR size.** Even a 1-file PR runs the baseline: `py-change-analyst`, `py-code-reviewer` and `py-judge` (cheap, and the only way the review can APPROVE). A review the orchestrator wrote alone, with no agents, is comment-only. **Never run the PR's tests, `pytest`, `ruff` or any code from the PR** (the review runs read-only and such calls are denied); take test and lint results from `checks.txt` and `ci-failures.sh`, and put "tests not run by this review; CI result: ..." under `Not verified`.
 
@@ -161,6 +174,7 @@ Launch the specialized agents IN PARALLEL (Agent tool, background), each with `s
 | 10 | `py-contract-checker` | opus | Python vs .NET `degreed/Degreed` and frontend `degreed/fe-workspace` contract breaks at pinned latest-main SHAs (conditional) |
 | 11 | `py-docs-conformance` | opus | code vs the official docs of the libraries/APIs it uses; documented or built-in alternatives; loop, batching, retry and I/O performance (conditional, see below) |
 | 12 | `py-reuse-finder` | sonnet | existing shared helpers/modules the new code duplicates or bypasses, with a concrete replacement (runs on any code change) |
+| 13 | `py-design-advisor` | opus | senior-architect pass: root cause vs workaround, uncovered paths, alternative designs with primary-source references, one recommendation, related issues in code the PR relies on (non-blocking; see "Always-run rules") |
 
 The model map is a starting hypothesis; tune it with the eval in "Tuning" below. Reviewers report everything they can evidence and tag severity; they do not self-filter (instructions to be conservative suppress real findings). Filtering happens in Phases 4-4.6.
 
@@ -207,8 +221,8 @@ Run `py-judge` (opus, medium effort) once over all findings that survived Phase 
 
 ### Phase 5 — Compose & Post
 
-1. Format `CONFIRMED` findings into the 18-category template (`references/review-template.md`). Add a footer: the change brief sources (ticket key or unavailable), models used per agent, agent count and escalations, and `verified against Degreed@<sha7>, fe-workspace@<sha7>` from `CONTRACT_REFS`.
-2. Apply APPROVE / REQUEST CHANGES criteria (`references/decision-rules.md`), then the **risk rule**: this skill approves only when `risk.txt` says `RISK low`. On `medium` or `high`, a review that would otherwise approve is posted with `--comment` and ends `**Review result:** Ready for human approval`, naming who should approve (for `high`, the code owner of the path in `WHY`). The reason: the skill posts from a person's login, so GitHub counts its approval as that person's. Put the `RISK` and `WHY` lines at the top of the review as `**Risk:**`. You may raise the tier with a reason from the CHANGE_BRIEF `risks:` (for example `llm-behavior` or `tenancy` the script did not see). Never lower it.
+1. Format `CONFIRMED` findings into the 18-category template (`references/review-template.md`). Add the "Design recommendation" and "Related issues found" sections from `py-design-advisor` as they are (advice: they skip dedup, validation and the judge, and never change the verdict). Add a footer: the change brief sources (ticket key or unavailable), models used per agent, agent count and escalations, and `verified against Degreed@<sha7>, fe-workspace@<sha7>` from `CONTRACT_REFS`.
+2. Apply APPROVE / REQUEST CHANGES criteria (`references/decision-rules.md`), then the **risk rule**: this skill approves only when `risk.txt` says `RISK low`. On `medium` or `high`, a review that would otherwise approve is posted with `--comment` and ends `**Review result:** Ready for human approval`, naming who should approve (for `high`, the code owner of the path in `WHY`). The reason: the skill posts from a person's login, so GitHub counts its approval as that person's. Put the `RISK` and `WHY` lines at the top of the review as `**Risk:**`. You may raise the tier with a reason from the CHANGE_BRIEF `risks:` (for example `llm-behavior` or `tenancy` the script did not see). Never lower it. Raise a `low` tier to `medium` when a `design` risk is listed and the change touches timeouts, retries, cancellation or concurrency in `app/services/**` or `app/agents/**`: the script only sees paths and size, so it cannot see that such a change decides whether work is kept or discarded.
 3. **Post automatically; do not ask for confirmation.** The request to review the PR is the authorization. Only the Safety Guardrail below limits what is posted: a complete review on a trusted (non-fork) PR is posted with its APPROVE (low risk only) / READY FOR HUMAN APPROVAL / REQUEST CHANGES decision; anything else is surfaced as described there.
 4. Post:
 

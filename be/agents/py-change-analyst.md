@@ -22,6 +22,7 @@ CHANGE_BRIEF
 sources:        <ticket keys read | unavailable>, PR body (author|bot-overwritten), commits, author comments
 goal:           <one or two sentences: the problem solved, for whom>
 type:           bug fix | feature | performance | refactor | config/infra | docs
+root_cause:     <what actually goes wrong on the base branch, with file:line, read from the base side (not the PR text). Then `removes cause | works around it | unclear`; a second timer, flag, reserve, special case or retry that compensates for the real problem is `works around it`>
 mechanism:      <how the change achieves it; the 3-6 key moves, with file:line>
 success_metric: <what would prove it worked (latency, error rate, ...) | "none stated">
 evidence_given: <measurements/tests the author provided | "none">
@@ -32,7 +33,7 @@ out_of_scope:   <what the author says is not covered>
 libraries_apis: <external libs/APIs/services touched, with versions from requirements/lock: for the docs-conformance agent>
 code_paths:     <entry points and the main, error, timeout/cancel flows to trace>
 shared_candidates: <existing helpers/modules you noticed that overlap: for the reuse agent, unverified>
-risks:          <what THIS change could break: 1-6 lines, each `category: what and where (file:line)`; categories: logic, contract, security, state, tenancy, blast-radius, llm-behavior, voice, library, tests, duplication, style. Only risks this diff really creates; `style` alone for a docs/comment/format-only change>
+risks:          <what THIS change could break: 1-6 lines, each `category: what and where (file:line)`; categories: logic, contract, security, state, tenancy, blast-radius, llm-behavior, voice, library, tests, duplication, design, style. Use `design` when `root_cause` says `works around it` or the diff changes timeouts, retries, cancellation, concurrency, caching or shared state. Only risks this diff really creates; `style` alone for a docs/comment/format-only change>
 open_questions: <what you could not determine>
 ```
 
