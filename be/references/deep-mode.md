@@ -23,6 +23,8 @@ Each returns ALL raw findings (unfiltered) with evidence lines.
 
 Run `py-impact-analyzer` a single time (contract/prompt-chain analysis is deterministic; no value in duplicating it). Include the cross-repo .NET contract pass.
 
+Also run `py-design-advisor` a single time when the "Always-run rules" in SKILL.md trigger. Its `DESIGN_RECOMMENDATION` is advice, not findings: it skips dedup, validation and the judge, and goes into the posted review as the "Design recommendation" section.
+
 ### Step 3 — Consensus merge
 
 | Found by | Action |
