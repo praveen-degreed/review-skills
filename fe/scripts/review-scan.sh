@@ -73,6 +73,7 @@ printf '%s\n' "$files_ts" | while IFS= read -r p; do
   for base in "$d" "$(dirname "$d")"; do
     for root in "$dir/head" "$co"; do
       [ -n "$root" ] && [ -d "$root/$base" ] || continue
+      # shellcheck disable=SC2010 # names are plain source files
       for n in $(cd "$root/$base" && ls 2>/dev/null | grep -E '(\.utils?|\.helpers?|\.constants?)\.ts$|^(constants|utils|helpers)\.ts$'); do
         full="$base/$n"
         [ "$full" = "$p" ] && continue
@@ -88,6 +89,7 @@ grep -q '^NEARBY' "$out" || emit "(none found next to the changed files)"
 
 # ---------------------------------------------------------------- REUSE
 section "REUSE (already exists elsewhere: use it, do not reinvent)"
+# shellcheck disable=SC2034 # kept for the report format
 reuse_n=0
 if [ -z "$co" ]; then
   emit "(no checkout: not scanned)"
@@ -174,6 +176,7 @@ printf '%s\n' "$files_ts" | while IFS= read -r p; do
   for base in "$d" "$d/constants" "$(dirname "$d")" "$(dirname "$d")/constants" "$(dirname "$(dirname "$d")")/constants"; do
     for root in "$dir/head" "$co"; do
       [ -n "$root" ] && [ -d "$root/$base" ] || continue
+      # shellcheck disable=SC2010 # names are plain source files
       for n in $(cd "$root/$base" && ls 2>/dev/null | grep -E '\.constants?\.ts$|^constants\.ts$'); do ex="$ex $base/$n"; done
     done
   done
@@ -199,7 +202,9 @@ for p in $files_ts; do
     function c(k, re) { if ($0 ~ re) n[k]++ }
     { c("deps", "inject\\("); c("http", "[Hh]ttp[A-Za-z]*\\.|rxResource|httpResource|resource\\(|fetch\\("); c("streams", "\\.subscribe\\(|\\.pipe\\(|Subject|WebSocket|EventSource|postMessage|addEventListener|\\.on\\("); c("timers", "setTimeout|setInterval|requestAnimationFrame"); c("dom", "nativeElement|document\\.|window\\.|ElementRef|Renderer2"); c("mapping", "\\.map\\(|\\.reduce\\(|\\.filter\\(|\\.sort\\(|JSON\\.parse"); c("state", "signal\\(|computed\\(|linkedSignal\\(|\\.set\\(|\\.update\\(") }
     END { o = ""; split("deps http streams timers dom mapping state", k, " "); for (i = 1; i <= 7; i++) if (n[k[i]]) o = o (o ? " " : "") k[i] "(" n[k[i]] ")"; print (o ? o : "none found") }'; }
+  # shellcheck disable=SC2216,SC2217 # jobs is a function defined above
   if [ -n "$src" ]; then all=$(jobs <"$src"); else all=$(awk -F'\t' -v f="$p" '$1 == f { print $3 }' "$ts_added" | jobs); fi
+  # shellcheck disable=SC2216 # jobs is a function defined above
   addjobs=$(awk -F'\t' -v f="$p" '$1 == f { print $3 }' "$ts_added" | jobs)
   # a real new job in the added lines, or a large addition, or a new big file; a few signals or bindings are wiring
   case "$addjobs" in *http*|*streams*|*timers*|*dom*|*mapping*) ;; *) [ "$nadd" -ge 60 ] || [ -n "$new" ] || continue ;; esac

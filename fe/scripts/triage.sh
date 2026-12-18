@@ -8,6 +8,7 @@ ALL_AGENTS="fe-code-reviewer fe-logic-reviewer fe-test-analyzer fe-simplifier fe
 ALL_PASSES="Styling Angular A11y Security Quality Test Apollo"
 
 has() { case " $1 " in *" $2 "*) return 0 ;; esac; return 1; }
+# shellcheck disable=SC2154 # cur is set by the eval on the same line
 add() { eval "cur=\${$1}"; has "$cur" "$2" || eval "$1=\"\$cur $2\""; }
 ordered() { local out="" x; for x in $1; do has "$2" "$x" && out="$out $x"; done; echo "${out# }"; }
 commas() { local out="" x; for x in $1; do out="$out, $x"; done; echo "${out#, }"; }

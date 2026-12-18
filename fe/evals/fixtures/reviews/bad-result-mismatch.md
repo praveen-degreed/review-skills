@@ -14,6 +14,8 @@
 - `apps/lxp/src/app/access/audience.service.ts:11` - **High** - Rule - `loadAll` returns a truncated list as complete.
   Fix: return a `truncated` flag.
 
+Coverage: all 2 selected reviewers ran
+
 **Not verified:** none
 
 **Review result:** Approved

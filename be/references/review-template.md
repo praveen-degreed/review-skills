@@ -12,6 +12,7 @@ Format the review as a GitHub PR comment using this template. Replace placeholde
 **Review Mode**: {Standard | Deep}
 **Review Round**: {1 | 2 | 3}
 **OWASP LLM Coverage**: {X}/{Y} applicable items checked
+Coverage: all {n} selected reviewers ran   <!-- or: Missing coverage: {agent list} (skipped or failed); the verdict is then never APPROVE -->
 
 ---
 

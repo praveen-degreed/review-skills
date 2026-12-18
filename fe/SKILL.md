@@ -160,6 +160,8 @@ For `--deep` mode, see `references/deep-mode.md`. For `huge` PRs, see `reference
 
 **Reference: `references/review-template.md`** (structure), **`references/decision-rules.md`** (severity triggers).
 
+**Coverage line (required).** After the Scoreboard put exactly one line: `Coverage: all <n> selected reviewers ran`, or `Missing coverage: <agent list> (skipped or failed)` when any planned reviewer was skipped, failed or timed out. A missing reviewer never reads as a pass. **If any reviewer is missing, the review can not be an approve** (no `Approved`, no `Ready for human approval`): post comment-only or `Changes requested`. `lint-review.sh` enforces this (R15).
+
 Post ONE organized review (also for chunked PRs): plan, review-units line (chunked only) and CI line, prior-issue status, Scoreboard (`| Category | Status | To address |`), Things to address (Critical/High first, grouped by category, severity labels, Fix lines), Questions before merge (only when there are any), Suggestions, `Not verified`, then the final line, first match wins: `**Review result:** Changes requested` (a category failed), `**Review result:** Questions open` (a question decides correctness), `**Review result:** Ready for human approval` (risk is high), `**Review result:** Approved` (risk is low or medium). No findings and low or medium risk: all Pass, Approved.
 
 Write the review to `<fetch dir>/review.md` with the **Write tool** (the fetch dir from Step 0, so it needs no other writable location). Never create it with Bash (`cat > file <<EOF`, `echo >`, `tee`): a `D=...` prefix plus a heredoc redirect was refused in a restricted run, so the review was never written or posted.
@@ -186,7 +188,9 @@ Agents are read-only and never call `gh`; only the orchestrator decides and post
 
 Deep mode: `TeamDelete` after posting.
 
-### Step 5: Clean up
+### Step 5: Log the run and clean up
+
+First log the run (metadata only, never PR text; it always exits 0 and must never block): `<skill dir>/scripts/review-log.sh --repo <OWNER/REPO> --pr <PR_NUMBER> --stack fe --tier <risk.txt tier> --verdict approve|request_changes|comment|skip --findings <n posted> --agents-run <csv> --agents-skipped <csv> --duration-s <seconds>`. Then:
 
 After posting (also after a comment-only post from the Safety Guardrail, and when the review ends without posting), remove the fetch dir and the worktree:
 

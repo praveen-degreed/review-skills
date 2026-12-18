@@ -1,0 +1,15 @@
+name: lint
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/lint-skills.sh
+      - run: shellcheck -S warning common/scripts/*.sh fe/scripts/*.sh be/scripts/*.sh net/scripts/*.sh install.sh
+      - run: fe/evals/run-script-evals.sh
+      - run: common/evals/run-risk-evals.sh
+      - run: common/evals/run-log-evals.sh
