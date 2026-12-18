@@ -26,7 +26,8 @@
 #   R14 (--fetch-dir, when risk.txt exists) Approved only when RISK is low or medium; Ready for human approval only when it is
 #       high (a raised tier is written to risk.txt); the review has a **Risk:** line
 #   R15 one "Coverage: all <n> selected reviewers ran" or "Missing coverage: <agents> (skipped or failed)" line; with
-#       missing coverage the result is never Approved or Ready for human approval (a missing reviewer is not a pass)
+#       missing coverage the review is incomplete: comment-only, no result line, Not verified says "not completed";
+#       "all <n>" must match the triage plan's "Agents run:" list when it has one
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 # installed: next to this script; in a clone of review-skills: common/scripts
@@ -93,13 +94,19 @@ fi
 # R13
 grep -qF '(review-prs skill)' "$file" || fail R13 "footer missing: end with the template's '🤖 AI-assisted review (review-prs skill)...' line, so later runs can tell this review from a person's"
 
-# R15
-cov=$(grep -E '^(Coverage: all [0-9]+ selected reviewers ran|Missing coverage: .+ \(skipped or failed\))$' "$file" || true)
+# R15 (a trailing <!-- comment --> from the template is ignored)
+cov=$(sed 's/ *<!--.*-->[[:space:]]*$//' "$file" | grep -E '^(Coverage: all [0-9]+ selected reviewers ran|Missing coverage: .+ \(skipped or failed\))$' || true)
 if [ "$(printf '%s' "$cov" | grep -c .)" != 1 ]; then
   fail R15 "expected exactly one 'Coverage: all <n> selected reviewers ran' or 'Missing coverage: <agents> (skipped or failed)' line"
-elif case $cov in Missing*) true ;; *) false ;; esac; then
-  case $(grep -E '^\*\*Review result:\*\*' "$file" || true) in
-    *Approved* | *"Ready for human approval"*) fail R15 "Missing coverage, so the result can not be Approved or Ready for human approval: post comment-only or Changes requested" ;;
+else
+  case $cov in
+    Missing*) # the one allowed outcome: comment-only, no result line, Not verified says "not completed" (R5 checks the rest)
+      { [ "$incomplete" = 1 ] && [ "$nres" = 0 ]; } || fail R15 "Missing coverage: the review is incomplete, so post --comment with no **Review result:** line and say \"not completed\" in **Not verified:** (never Approved, Ready for human approval or Changes requested)" ;;
+    *) listed=$(grep -m1 'Agents run:' "$file" | sed 's/.*Agents run: *//; s/ *|.*//')
+       want=${cov//[!0-9]/}
+       if [ -n "$listed" ] && [ "$(printf '%s' "$listed" | tr ',' '\n' | grep -c '[^[:space:]]')" != "$want" ]; then
+         fail R15 "Coverage says all $want reviewers ran but the triage plan's Agents run lists: $listed"
+       fi ;;
   esac
 fi
 

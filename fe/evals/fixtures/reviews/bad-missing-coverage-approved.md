@@ -22,7 +22,7 @@
 
 Missing coverage: fe-test-analyzer (skipped or failed)
 
-**Not verified:** Jest, lint and tsc were not run.
+**Not verified:** fe-test-analyzer not completed.
 
 **Review result:** Approved
 

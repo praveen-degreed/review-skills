@@ -43,7 +43,7 @@ A finding that repeats across files is ONE bullet with up to 5 backticked cites 
 | Logic | 🔴 Fail | 1 Critical/High, 1 Medium/Low |
 | Accessibility | 🟢 Pass | 0 |
 
-Coverage: all <n> selected reviewers ran    <!-- or: Missing coverage: <agent list> (skipped or failed); then the result is never Approved or Ready for human approval -->
+Coverage: all <n> selected reviewers ran    <!-- or: Missing coverage: <agent list> (skipped or failed); then no result line, Not verified says "not completed" -->
 
 ### Things to address
 Critical/High first, then Medium/Low, grouped by category. Architecture & Quality keeps layer sub-groups (File/Module, Class/Component, Function, Naming, Statements). Omit empty groups.

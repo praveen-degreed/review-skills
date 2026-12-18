@@ -35,7 +35,7 @@ The installer **copies** the shared scripts into each skill's own folder (`~/.cl
 - Rules that differ by language stay in `fe/` or `be/`. `triage.sh` is per skill on purpose (different file types and risks).
 - After changing scripts, run `fe/evals/run-script-evals.sh`. Dex (the Slack reviewer bot) has its own permission check, `tests/check_permissions.py` in the Dex repo, to run after a script is added or renamed.
 - Before a PR, run `scripts/lint-skills.sh`, `shellcheck -S warning` on the scripts, and the three evals (`fe/evals/run-script-evals.sh`, `common/evals/run-risk-evals.sh`, `common/evals/run-log-evals.sh`); CI runs the same.
-- Every posted review carries `Coverage: all <n> selected reviewers ran` or `Missing coverage: <agents> (skipped or failed)`; with a reviewer missing it is never an approve. `fe/scripts/lint-review.sh` (R15) checks it. The last step of each skill logs the run with `review-log.sh` (`REVIEW_LOG_DIR` overrides the folder).
+- Every posted review carries `Coverage: all <n> selected reviewers ran` or `Missing coverage: <agents> (skipped or failed)`; with a reviewer missing the review is incomplete: comment-only, never an approve. `fe/scripts/lint-review.sh` (R15) enforces it for fe only; for be and net it is an instruction in SKILL.md, not checked by a script. The last step of each skill logs the run with `review-log.sh` (`REVIEW_LOG_DIR` overrides the folder).
 - Agents must never post to GitHub; only the orchestrating skill does, with `gh pr review --body-file`.
 
 ## History

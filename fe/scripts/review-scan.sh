@@ -89,8 +89,6 @@ grep -q '^NEARBY' "$out" || emit "(none found next to the changed files)"
 
 # ---------------------------------------------------------------- REUSE
 section "REUSE (already exists elsewhere: use it, do not reinvent)"
-# shellcheck disable=SC2034 # kept for the report format
-reuse_n=0
 if [ -z "$co" ]; then
   emit "(no checkout: not scanned)"
 else
