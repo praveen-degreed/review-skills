@@ -30,6 +30,7 @@ summary() { # read stdin, normalize, refuse a generic one
   [ "${#t}" -ge 20 ] || die "summary must be at least 20 characters (a generic one could hide other findings)"
   printf '%s' "$t"
 }
+sevok() { case $(printf '%s' "$1" | norm) in medium|low) ;; *) die "severity must be medium or low" ;; esac; }
 nosuppress() { case $(printf '%s' "$1" | norm) in critical|high) return 0 ;; esac; return 1; }
 
 cmd=${1:-}; [ $# -gt 0 ] && shift
@@ -37,6 +38,7 @@ case $cmd in
   add)
     [ $# -ge 4 ] && [ $# -le 5 ] || die "usage: dismissals.sh add <repo> <file> <category> <severity> [days]   (summary on stdin)"
     nosuppress "$4" && die "Critical/High findings are never dismissed"
+    sevok "$4"
     days=${5:-30}; case $days in ''|*[!0-9]*) die "days must be a number" ;; esac
     t=$(summary) || exit 2
     umask 077; mkdir -p "$dir" && chmod 700 "$dir" || die "cannot create $dir"
@@ -48,6 +50,7 @@ case $cmd in
   check)
     [ $# -eq 4 ] || die "usage: dismissals.sh check <repo> <file> <category> <severity>   (summary on stdin)"
     nosuppress "$4" && exit 1
+    sevok "$4"
     t=$(summary) || exit 2
     live | jq -e --arg fp "$(fp "$1" "$2" "$3" "$4" "$t")" 'select(.fp == $fp)' >/dev/null 2>&1 && exit 0
     exit 1 ;;

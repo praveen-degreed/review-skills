@@ -221,11 +221,9 @@ Run `py-judge` (opus, medium effort) once over all findings that survived Phase 
 
 ### Phase 4.7: Dismissed findings
 
-Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each remaining Medium/Low finding run, as its own Bash call, with the path single-quoted (skip the finding if the path contains a single quote) and the summary on stdin through a quoted heredoc, never as an argument (it is PR text: `$(...)` or backticks would run):
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each remaining Medium/Low finding: write the one-line summary (no line number, at least 20 characters) to `<fetch dir>/dismiss-summary.txt` with the **Write tool** (never a heredoc or an argument: it is PR text, and `$(...)`, backticks or a fake heredoc terminator would run), then run as its own Bash call, with path, category and severity single-quoted (skip the finding if the path contains a single quote):
 ```bash
-<skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<severity>' <<'DISMISS_EOF'
-<one-line summary of the finding, no line number, at least 20 characters>
-DISMISS_EOF
+<skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<medium|low>' < <fetch dir>/dismiss-summary.txt
 ```
 Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
 

@@ -14,7 +14,7 @@ case $pr in ''|*[!0-9]*) die "pr must be a number" ;; esac
 command -v gh >/dev/null && command -v jq >/dev/null || die "gh and jq required"
 
 # ESC sequences first (CSI, then any other ESC+char), then newlines flattened, then every control (Cc) and format/bidi (Cf) char, then 500-char cut.
-clean() { perl -CSD -pe 's/\e\[[0-9;?]*[ -\/]*[@-~]//g; s/\e.?//g; s/\r?\n/ /g; s/[\p{Cc}\p{Cf}\x{2028}\x{2029}]//g' | cut -c1-500; }
+clean() { perl -CSD -pe 's/\e\[[0-9;?]*[ -\/]*[@-~]//g; s/\e.?//g; s/[\r\n\t]/ /g; s/[\p{Cc}\p{Cf}\x{2028}\x{2029}]//g' | cut -c1-500; }
 id=$(LC_ALL=C tr -dc 'a-f0-9' </dev/urandom | head -c 24)
 
 if [ "${PR_FOLLOWUP_FIXTURE:-}" != "" ]; then pr_json=$(cat "$PR_FOLLOWUP_FIXTURE")   # evals only: a saved GraphQL answer
@@ -36,8 +36,8 @@ fi
 echo "PR $repo#$pr state=$(jq -r "$p.state" <<<"$pr_json") head=$(jq -r "$p.headRefOid[0:7]" <<<"$pr_json")"
 echo "== CI checks =="
 jq -r "$p.commits.nodes[0].commit.statusCheckRollup.contexts.nodes // [] | .[] |
-  if .__typename == \"CheckRun\" then \"\(.name)\t\(if .status == \"COMPLETED\" then .conclusion else .status end)\" else \"\(.context)\t\(.state)\" end" <<<"$pr_json" |
-  while IFS=$'\t' read -r n s; do printf '%s: %s\n' "$(printf '%s' "$n" | clean)" "$s"; done
+  if .__typename == \"CheckRun\" then \"\(.name | @base64)\t\(if .status == \"COMPLETED\" then .conclusion else .status end)\" else \"\(.context | @base64)\t\(.state)\" end" <<<"$pr_json" |
+  while IFS=$'\t' read -r n s; do printf '%s: %s\n' "$(printf '%s' "$n" | base64 -d | clean)" "$(printf '%s' "$s" | clean)"; done
 jq -r "$p.commits.nodes[0].commit.statusCheckRollup.contexts | select(.totalCount > (.nodes | length)) | \"TRUNCATED: showing \\(.nodes | length) of \\(.totalCount) checks\"" <<<"$pr_json"
 echo "== Unresolved review threads =="
 cnt=$(jq "[$p.reviewThreads.nodes[] | select(.isResolved | not)] | length" <<<"$pr_json")
