@@ -219,6 +219,10 @@ Run `py-judge` (opus, medium effort) once over all findings that survived Phase 
 
 **Judge failure:** if `py-judge` errors or returns nothing, fall back to the Phase 4.5 result, note "judge skipped" in the footer, and do not auto-post a formal verdict (same rule as the Safety Guardrail).
 
+### Phase 4.7: Dismissed findings
+
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, run `dismissals.sh check <OWNER/REPO> <path> <category> "<one-line summary>"` for each remaining finding (no line number in the summary); exit 0 means a person dismissed it earlier, so drop it and count it. **Never drop a Critical or High security finding**, even when it matches. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run `dismissals.sh add <OWNER/REPO> <path> <category> "<summary>" [days]` (default 30 days, then it expires). `dismissals.sh list` shows what is stored.
+
 ### Phase 5 — Compose & Post
 
 1. Format `CONFIRMED` findings into the 18-category template (`references/review-template.md`). Add the "Design recommendation" and "Related issues found" sections from `py-design-advisor` as they are (advice: they skip dedup, validation and the judge, and never change the verdict). Add a footer: the change brief sources (ticket key or unavailable), models used per agent, agent count and escalations, and `verified against Degreed@<sha7>, fe-workspace@<sha7>` from `CONTRACT_REFS`.

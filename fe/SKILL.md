@@ -156,6 +156,10 @@ For `--deep` mode, see `references/deep-mode.md`. For `huge` PRs, see `reference
 7. Compute statuses (`decision-rules.md` Decision, which wins if this line and it ever differ): a category is `🔴 Fail` with at least one Critical/High finding after the filter, or a verified unmet PR promise, or a One entry point copy that decides differently. Otherwise it is `🟢 Pass`. Readability rules (class bindings, comments, naming) and other Medium/Low findings never fail a category.
 8. Questions: a question whose answer decides whether the change is correct goes under `### Questions before merge` (decision-rules.md), and the result is `Questions open` unless a category failed. Examples: a hint the code does not enforce, a removed path with no replacement, a payload the backend has not agreed. Never turn such a question into a Suggestion and then approve: on 2026-12-09 the Studio route on PR #5111 went from Medium to "confirm with product" and was approved.
 
+### Step 3b: Dismissed findings
+
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, run `dismissals.sh check <OWNER/REPO> <path> <category> "<one-line summary>"` for each remaining finding (no line number in the summary); exit 0 means a person dismissed it earlier, so drop it and count it. **Never drop a Critical or High security finding**, even when it matches. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run `dismissals.sh add <OWNER/REPO> <path> <category> "<summary>" [days]` (default 30 days, then it expires). `dismissals.sh list` shows what is stored.
+
 ### Step 4: Post Review
 
 **Reference: `references/review-template.md`** (structure), **`references/decision-rules.md`** (severity triggers).
