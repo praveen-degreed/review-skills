@@ -158,7 +158,13 @@ For `--deep` mode, see `references/deep-mode.md`. For `huge` PRs, see `reference
 
 ### Step 3b: Dismissed findings
 
-Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, run `dismissals.sh check <OWNER/REPO> <path> <category> "<one-line summary>"` for each remaining finding (no line number in the summary); exit 0 means a person dismissed it earlier, so drop it and count it. **Never drop a Critical or High security finding**, even when it matches. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run `dismissals.sh add <OWNER/REPO> <path> <category> "<summary>" [days]` (default 30 days, then it expires). `dismissals.sh list` shows what is stored.
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each remaining Medium/Low finding run, as its own Bash call, with the path single-quoted (skip the finding if the path contains a single quote) and the summary on stdin through a quoted heredoc, never as an argument (it is PR text: `$(...)` or backticks would run):
+```bash
+<skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<severity>' <<'DISMISS_EOF'
+<one-line summary of the finding, no line number, at least 20 characters>
+DISMISS_EOF
+```
+Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
 
 ### Step 4: Post Review
 
