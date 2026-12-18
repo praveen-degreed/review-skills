@@ -20,6 +20,8 @@
 - `a.ts:3` - three
 - `a.ts:4` - four
 
+Coverage: all 2 selected reviewers ran
+
 **Not verified:** none
 
 **Review result:** Approved

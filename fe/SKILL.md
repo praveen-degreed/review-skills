@@ -162,11 +162,13 @@ Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each
 ```bash
 <skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<medium|low>' < <fetch dir>/dismiss-summary.txt
 ```
-Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
+Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. When n > 0, add the line `Suppressed <n> previously dismissed finding(s)` just above the footer line, so nothing is silent; it is not a Coverage line and never replaces the Coverage line. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
 
 ### Step 4: Post Review
 
 **Reference: `references/review-template.md`** (structure), **`references/decision-rules.md`** (severity triggers).
+
+**Coverage line (required).** After the Scoreboard put exactly one line: `Coverage: all <n> selected reviewers ran`, or `Missing coverage: <agent list> (skipped or failed)` when any planned reviewer was skipped, failed or timed out. A missing reviewer never reads as a pass. **If any reviewer is missing, the review is incomplete and can never approve**: post `--comment` with no `**Review result:**` line (no Approved, Ready for human approval or Changes requested) and name the missing reviewers under `Not verified` as `not completed`. `lint-review.sh` enforces this (R15).
 
 Post ONE organized review (also for chunked PRs): plan, review-units line (chunked only) and CI line, prior-issue status, Scoreboard (`| Category | Status | To address |`), Things to address (Critical/High first, grouped by category, severity labels, Fix lines), Questions before merge (only when there are any), Suggestions, `Not verified`, then the final line, first match wins: `**Review result:** Changes requested` (a category failed), `**Review result:** Questions open` (a question decides correctness), `**Review result:** Ready for human approval` (risk is high), `**Review result:** Approved` (risk is low or medium). No findings and low or medium risk: all Pass, Approved.
 
@@ -194,7 +196,9 @@ Agents are read-only and never call `gh`; only the orchestrator decides and post
 
 Deep mode: `TeamDelete` after posting.
 
-### Step 5: Clean up
+### Step 5: Log the run and clean up
+
+First log the run (metadata only, never PR text; it always exits 0 and must never block): `<skill dir>/scripts/review-log.sh --repo <OWNER/REPO> --pr <PR_NUMBER> --stack fe --tier <risk.txt tier> --verdict approve|request_changes|comment|skip --findings <n posted> --agents-run <csv> --agents-skipped <csv> --duration-s <seconds>`. Then:
 
 After posting (also after a comment-only post from the Safety Guardrail, and when the review ends without posting), remove the fetch dir and the worktree:
 

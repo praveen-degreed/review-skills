@@ -16,6 +16,8 @@
 - `apps/lxp/src/app/missing/nothing.ts:3` - **Medium** - Rule - this file is not in the PR.
   Fix: n/a
 
+Coverage: all 2 selected reviewers ran
+
 **Not verified:** none
 
 **Review result:** Approved

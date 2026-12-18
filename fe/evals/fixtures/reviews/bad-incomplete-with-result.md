@@ -14,6 +14,8 @@
 - `apps/lxp/src/app/access/audience.service.ts:11` - **Low** - Rule - `loadAll` stops at `MAX_PAGES`.
   Fix: return a `truncated` flag.
 
+Coverage: all 2 selected reviewers ran
+
 **Not verified:** unit-01 to unit-08 not completed (agents not run).
 
 **Review result:** Approved

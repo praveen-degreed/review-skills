@@ -150,6 +150,7 @@ Launch the specialized agents IN PARALLEL (Agent tool, background), each with `s
 - `py-design-advisor` runs when the diff contains `wait_for`, `asyncio.timeout`, `gather`, `create_task`, `Semaphore`, `CancelledError`, a `retry`/`attempt` loop, a `ContextVar`, or a cache read/write, or when the brief's `root_cause` says `works around it`.
 - `py-docs-conformance` runs on the same triggers (retry, batching, cancellation and I/O performance are in its remit).
 - `py-reuse-finder` runs on any code change; `py-test-analyzer` runs when test files change.
+- Coverage: the posted review carries one line `Coverage: all <n> selected reviewers ran` or `Missing coverage: <agent list> (skipped or failed)`. A skipped or failed reviewer never reads as a pass: if any reviewer is missing, the verdict can not be APPROVE (nor Ready for human approval); post comment-only, never REQUEST CHANGES.
 - Before posting, print a line `Required reviewers: <list> | ran: <list>`. If a required reviewer did not run, the review is comment-only, never APPROVE. A reason like "no mapped risk" is not valid for a reviewer in this list.
 
 **Design pass.** `py-design-advisor` is the senior-architect step. It answers "is this the right design?" and returns a `DESIGN_RECOMMENDATION` (root cause, what the change does not cover, at least two alternatives with trade-offs, primary-source references, one recommendation, what to measure first). It never blocks and never changes the verdict. Its output is posted as the "Design recommendation" section (see `references/review-template.md`) whenever it ran; when the root cause is only worked around, the section is always posted, even if the review approves.
@@ -225,7 +226,7 @@ Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each
 ```bash
 <skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<medium|low>' < <fetch dir>/dismiss-summary.txt
 ```
-Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. Add `Suppressed <n> previously dismissed finding(s)` to the review footer whenever n > 0, so nothing is silent. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
+Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. When n > 0, add the line `Suppressed <n> previously dismissed finding(s)` just above the footer line, so nothing is silent; it is not a Coverage line and never replaces the Coverage line. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
 
 ### Phase 5 — Compose & Post
 
@@ -256,7 +257,9 @@ Post **one comment per unique issue** (no duplicates). Only attach a committable
 
 **Safety Guardrail:** if `gh` fails, the diff is incomplete, an agent errors, or the PR is an untrusted fork — post nothing with `--approve`/`--request-changes`; surface findings as "Review Incomplete — Manual Decision Required." (For an untrusted fork, show them to the requester only and post nothing to the PR. For an incomplete review on a trusted PR, post them as a plain `gh pr review --comment`, never a decision.)
 
-### Phase 6 — Cleanup
+### Phase 6 — Log the run and clean up
+
+First log the run (metadata only, never PR text; always exits 0, never blocks): `~/.claude/skills/review-prs-be/scripts/review-log.sh --repo <OWNER/REPO> --pr <PR_NUMBER> --stack be --tier <risk.txt tier> --verdict approve|request_changes|comment|skip --findings <n posted> --agents-run <csv> --agents-skipped <csv> --duration-s <seconds>`. Then:
 
 Remove the temp worktree after posting, and also when the review ends early, aborts or posts nothing:
 

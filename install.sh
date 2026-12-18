@@ -64,6 +64,7 @@ install_skill() { # <fe|be> <skill folder name> <agent prefix>
   [ -d "$SRC/$kind/scripts" ] && cp "$SRC"/"$kind"/scripts/*.sh "$dest/scripts/"   # the skill's own scripts win over a shared one of the same name
   chmod +x "$dest"/scripts/*.sh
   local n=0
+  # shellcheck disable=SC2140 # the glob is deliberately quoted around $prefix
   for agent in "$SRC/$kind"/agents/"$prefix"*.md; do
     [ -n "$prefix" ] && [ -f "$agent" ] || continue
     cp "$agent" "$CLAUDE_HOME/agents/$(basename "$agent")"; n=$((n + 1))
