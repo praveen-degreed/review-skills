@@ -1,6 +1,6 @@
 ## Review Summary
 
-**Triage plan:** Size tiny
+**Triage plan:** Size tiny | Agents run: fe-combined-reviewer, fe-logic-reviewer
 **CI:** red: `app-lxp:test:ci` fails in `apps/lxp/src/app/maestro-studio/components/coach-builder-share/coach-builder-share.component.spec.ts`
 
 ### Scoreboard

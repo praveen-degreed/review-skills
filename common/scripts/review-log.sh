@@ -17,7 +17,7 @@ while [ $# -gt 0 ]; do
   esac
   shift 2
 done
-num() { case $1 in "" | *[!0-9]*) echo 0 ;; *) echo "$1" ;; esac; }
+num() { case $1 in "" | *[!0-9]*) echo 0 ;; *) echo $((10#$1)) ;; esac; }
 findings=$(num "$findings"); dur=$(num "$dur"); pr=$(num "$pr")
 
 dir=${REVIEW_LOG_DIR:-$HOME/.claude/review-logs}

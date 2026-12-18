@@ -24,4 +24,6 @@ ok "unwritable dir still exits 0" env REVIEW_LOG_DIR=/proc/nope/x "$log" --pr 1
 ok "bad args still exit 0" "$log" --bogus
 ctl() { PATH="$nojq" REVIEW_LOG_DIR="$work/ctl" /bin/bash "$log" --repo "$(printf 'a\tb\001c')" --pr x --findings "" --duration-s 1; jq -e '.pr==0 and .findings==0 and (.repo|test("^ab?c$|^abc$"))' "$work/ctl/reviews.jsonl"; }
 ok "no-jq: control chars stripped, non-numeric becomes 0" ctl
+pr0() { PATH="$nojq" REVIEW_LOG_DIR="$work/pr0" /bin/bash "$log" --pr 007 --findings 08 --duration-s 009; jq -e '.pr==7 and .findings==8 and .duration_s==9' "$work/pr0/reviews.jsonl"; }
+ok "no-jq: leading zeros stay valid JSON" pr0
 exit $fail

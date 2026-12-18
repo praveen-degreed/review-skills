@@ -1,6 +1,6 @@
 ## Review Summary
 
-**Triage plan:** Size tiny
+**Triage plan:** Size tiny | Agents run: fe-combined-reviewer, fe-logic-reviewer
 **CI:** red, see the build
 
 ### Scoreboard
