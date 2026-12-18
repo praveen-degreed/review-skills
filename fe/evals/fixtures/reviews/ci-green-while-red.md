@@ -1,6 +1,6 @@
 ## Review Summary
 
-**Triage plan:** Size tiny
+**Triage plan:** Size tiny | Agents run: fe-combined-reviewer, fe-logic-reviewer
 **CI:** green, no failing checks
 
 ### Scoreboard
@@ -13,6 +13,8 @@
 #### Tests
 - `apps/lxp/src/app/maestro-studio/components/coach-builder-share/coach-builder-share.component.spec.ts` - **High** - Rule - the ReBAC audience test fails in CI.
   Fix: fix the assertion.
+
+Coverage: all 2 selected reviewers ran
 
 **Not verified:** none
 

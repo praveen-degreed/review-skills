@@ -30,6 +30,7 @@ W=${VERIFY_WINDOW:-5}
 case $W in '' | *[!0-9]*) die "VERIFY_WINDOW must be a number" ;; esac
 
 checkout="" mode=verify rest="" added=0
+# shellcheck disable=SC2209 # "find" is a mode string, not a command
 while [ $# -gt 0 ]; do
   case $1 in
     --checkout) checkout=${2:-}; shift ;;

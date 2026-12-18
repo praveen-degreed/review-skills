@@ -20,6 +20,8 @@
 ### Suggestions (max 3)
 - `apps/lxp/src/app/access/audience.component.ts:3` - consider a `switchMap` for `onSearch`.
 
+Coverage: all 2 selected reviewers ran
+
 **Not verified:** Jest, lint and tsc were not run.
 
 **Review result:** Changes requested

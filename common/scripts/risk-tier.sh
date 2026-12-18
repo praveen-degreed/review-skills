@@ -137,6 +137,7 @@ if grep -E -i -q "$DEPFILES" "$files"; then
   hit=$(printf '%s\n' "$deplines" | grep -E -i -m1 "$FRAMEWORK") && fire medium "framework version (wide blast radius)" "$(printf '%s' "$hit" | cut -c1-80)"
   # a bot PR a person pushed to is no longer only the bot's change
   author=$(meta '.author.login'); humans=$(meta '[.commits[]? | select(.messageHeadline | test("^Merge (branch|remote-tracking branch|pull request)") | not) | .authors[]?.login] | map(select(test("\\[bot\\]$|^dependabot|^renovate") | not)) | length')
+  # shellcheck disable=SC2221,SC2222 # dependabot* is covered by *bot*; the extra patterns document intent
   case $author in *bot* | dependabot* | renovate*) [ "${humans:-0}" -gt 0 ] && fire high "bot dependency PR with a person's commit" "$author + $humans commit author(s)" ;; esac
   # dependency files changed only under a test or tooling folder stay low
   prod_deps=$(grep -E -i "$DEPFILES" "$files" | grep -E -i -v '(^|/)(tests?|AISeleniumTests|e2e|tools|scripts)/' | head -1)

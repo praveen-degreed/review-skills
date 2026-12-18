@@ -33,6 +33,7 @@ while IFS= read -r f; do
   elif is_config "$f"; then cfg=$((cfg + 1))
   else code=$((code + 1)); fi
 done <"$files"
+# shellcheck disable=SC2100 # false positive: a shell word, not arithmetic
 if [ "$code" -gt 0 ]; then kind=code
 elif [ "$tests" -gt 0 ] && [ "$docs" -eq 0 ] && [ "$cfg" -eq 0 ]; then kind=tests-only
 elif [ "$docs" -gt 0 ] && [ "$tests" -eq 0 ] && [ "$cfg" -eq 0 ]; then kind=docs-only
