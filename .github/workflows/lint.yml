@@ -15,3 +15,4 @@ jobs:
       - run: fe/evals/run-script-evals.sh
       - run: common/evals/run-risk-evals.sh
       - run: common/evals/run-log-evals.sh
+      - run: common/evals/run-dismissal-evals.sh

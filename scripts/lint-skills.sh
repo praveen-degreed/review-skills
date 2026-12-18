@@ -16,7 +16,7 @@ frontmatter() {
   printf '%s\n' "$fm" | grep -q '^description:' || bad "$1: frontmatter has no description"
 }
 
-for stack in fe be net; do
+for stack in fe be net followup; do
   skill="$root/$stack/SKILL.md"
   [ -f "$skill" ] || { bad "$stack/SKILL.md missing"; continue; }
   frontmatter "$skill"

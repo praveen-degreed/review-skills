@@ -156,6 +156,14 @@ For `--deep` mode, see `references/deep-mode.md`. For `huge` PRs, see `reference
 7. Compute statuses (`decision-rules.md` Decision, which wins if this line and it ever differ): a category is `🔴 Fail` with at least one Critical/High finding after the filter, or a verified unmet PR promise, or a One entry point copy that decides differently. Otherwise it is `🟢 Pass`. Readability rules (class bindings, comments, naming) and other Medium/Low findings never fail a category.
 8. Questions: a question whose answer decides whether the change is correct goes under `### Questions before merge` (decision-rules.md), and the result is `Questions open` unless a category failed. Examples: a hint the code does not enforce, a removed path with no replacement, a payload the backend has not agreed. Never turn such a question into a Suggestion and then approve: on 2026-12-09 the Studio route on PR #5111 went from Medium to "confirm with product" and was approved.
 
+### Step 3b: Dismissed findings
+
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each remaining Medium/Low finding: write the one-line summary (no line number, at least 20 characters) to `<fetch dir>/dismiss-summary.txt` with the **Write tool** (never a heredoc or an argument: it is PR text, and `$(...)`, backticks or a fake heredoc terminator would run), then run as its own Bash call, with path, category and severity single-quoted (skip the finding if the path contains a single quote):
+```bash
+<skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<medium|low>' < <fetch dir>/dismiss-summary.txt
+```
+Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. When n > 0, add the line `Suppressed <n> previously dismissed finding(s)` just above the footer line, so nothing is silent; it is not a Coverage line and never replaces the Coverage line. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
+
 ### Step 4: Post Review
 
 **Reference: `references/review-template.md`** (structure), **`references/decision-rules.md`** (severity triggers).

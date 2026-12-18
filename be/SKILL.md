@@ -220,6 +220,14 @@ Run `py-judge` (opus, medium effort) once over all findings that survived Phase 
 
 **Judge failure:** if `py-judge` errors or returns nothing, fall back to the Phase 4.5 result, note "judge skipped" in the footer, and do not auto-post a formal verdict (same rule as the Safety Guardrail).
 
+### Phase 4.7: Dismissed findings
+
+Dismissal memory (`<skill dir>/scripts/dismissals.sh`). Before posting, for each remaining Medium/Low finding: write the one-line summary (no line number, at least 20 characters) to `<fetch dir>/dismiss-summary.txt` with the **Write tool** (never a heredoc or an argument: it is PR text, and `$(...)`, backticks or a fake heredoc terminator would run), then run as its own Bash call, with path, category and severity single-quoted (skip the finding if the path contains a single quote):
+```bash
+<skill dir>/scripts/dismissals.sh check OWNER/REPO '<path>' '<category>' '<medium|low>' < <fetch dir>/dismiss-summary.txt
+```
+Exit 0 means a person dismissed it earlier: drop it and count it. Exit 2 means the summary was too generic: keep the finding. **Critical and High findings are never checked and never dropped** (any category); severity is part of the match, so a dismissed Medium never hides the same issue at High. When n > 0, add the line `Suppressed <n> previously dismissed finding(s)` just above the footer line, so nothing is silent; it is not a Coverage line and never replaces the Coverage line. When the user says a finding is a false positive or wont-fix, run the same command with `add` instead of `check` (optional `[days]` after the severity; default 30, then it expires); `dismissals.sh list` shows what is stored.
+
 ### Phase 5 — Compose & Post
 
 1. Format `CONFIRMED` findings into the 18-category template (`references/review-template.md`). Add the "Design recommendation" and "Related issues found" sections from `py-design-advisor` as they are (advice: they skip dedup, validation and the judge, and never change the verdict). Add a footer: the change brief sources (ticket key or unavailable), models used per agent, agent count and escalations, and `verified against Degreed@<sha7>, fe-workspace@<sha7>` from `CONTRACT_REFS`.
