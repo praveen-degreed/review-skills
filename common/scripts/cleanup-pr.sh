@@ -21,5 +21,5 @@ tmp=$(cd "${TMPDIR:-/tmp}" && pwd -P) || die "cannot resolve TMPDIR"
 slash_tmp=$(cd /tmp && pwd -P)
 [ "$parent" = "$tmp" ] || [ "$parent" = "$slash_tmp" ] || die "refusing, $dir is not directly in the temp dir"
 
-rm -rf -- "${dir:?}"
+rm -rf -- "${dir:?}" "${dir:?}.others"
 echo "cleanup-pr: removed $dir"
