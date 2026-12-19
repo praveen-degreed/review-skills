@@ -93,6 +93,12 @@ d=$(mk fe-service "$M" <<'EOF'
 EOF
 ); check "fe: shared state in a service is medium (PR 4972)" fe "$d" medium "shared state"
 
+d=$(mk net-claude-dir '{}' <<'EOF'
+@@ .claude/skills/dg-mcp-tool/SKILL.md
++x
+EOF
+); check "net: .claude is high (the PR could rewrite its own reviewer)" net "$d" high "gate or deploy"
+
 d=$(mk fe-gate "$M" <<'EOF'
 @@ .github/workflows/ci.yml
 +      - run: npm test

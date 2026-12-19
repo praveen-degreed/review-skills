@@ -68,8 +68,8 @@ while IFS= read -r f; do
 done <"$files"
 
 # (a) Path and diff rules
-GATE='(^|/)\.github/|(^|/)devops/|(^|/)deploy/|(^|/)Dockerfile|(^|/)CODEOWNERS$|(^|/)trunk/Build/'
-path_rule high "gate or deploy config (defines the merge gate itself)" "$GATE"
+GATE='(^|/)\.(github|claude)/|(^|/)devops/|(^|/)deploy/|(^|/)Dockerfile|(^|/)CODEOWNERS$|(^|/)trunk/Build/'
+path_rule high "gate or deploy config (defines the merge gate or the reviewer itself)" "$GATE"
 
 case $stack in
   be)

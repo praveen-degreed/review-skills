@@ -6,7 +6,7 @@
 #   ROUTE   maestro | general     maestro = dg-maestro-review (it also dispatches the dg-pr-review domain agents); general = dg-pr-review
 #   FILES   <N> changed, <M> match the Maestro paths
 #   KINDS   cs=<n> sql=<n> other=<n>
-#   CLAUDE_DIR  yes | no          yes = the PR changes .claude/ (skills, agents, hooks): do not run the repo's skills from this PR
+#   CLAUDE_DIR  yes | no          yes = the PR changes .claude/ (skills, agents, hooks): restore .claude/ from the base branch before running any skill, and never review those files
 set -u
 dir=${1:-}; [ -f "$dir/files.txt" ] || { echo "triage: usage: triage.sh <fetch-dir> (files.txt missing)" >&2; exit 2; }
 pat=${MAESTRO_PATHS:-maestro|aicoach}
