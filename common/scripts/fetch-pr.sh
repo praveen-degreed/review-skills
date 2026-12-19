@@ -91,6 +91,16 @@ else
   gh pr diff "$pr" --repo "$repo" --name-only >"$dir/files.txt" || die "cannot fetch file list"
   write_stats "$dir"
   gh pr checks "$pr" --repo "$repo" 2>/dev/null | awk -F'\t' '$2 == "fail"' >"$dir/checks.txt"
+
+  # Reviews and inline comments other people already posted. Written NEXT TO the fetch dir, never inside it, so
+  # that an agent reading the fetch dir cannot anchor on them. The orchestrator reads them only after its own
+  # findings are verified, to cross-reference (see review-prs-net, Phase 3). Best effort: a failure here is not fatal.
+  others="$dir.others"
+  mkdir -p "$others" &&
+    gh api --paginate "repos/$repo/pulls/$pr/reviews" >"$others/reviews.json" 2>/dev/null &&
+    gh api --paginate "repos/$repo/pulls/$pr/comments" >"$others/comments.json" 2>/dev/null &&
+    gh pr view "$pr" --repo "$repo" --json reviewDecision --jq '.reviewDecision' >"$others/decision.txt" 2>/dev/null ||
+    echo "fetch-pr: could not save existing reviews; the cross-reference step will say so" >&2
 fi
 
 ref=$(jq -r .headRefName "$dir/meta.json")   # used only by the GitHub API path
